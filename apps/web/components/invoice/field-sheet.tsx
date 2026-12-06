@@ -161,6 +161,7 @@ export function FieldSheetProvider({
               enterKeyHint="done"
               autoComplete="off"
               tabIndex={edit && !edit.multiline ? 0 : -1}
+              aria-hidden={!edit || edit.multiline}
               aria-label={edit?.label}
             />
             <textarea
@@ -171,6 +172,7 @@ export function FieldSheetProvider({
               onBlur={() => editRef.current?.multiline && close(true)}
               rows={3}
               tabIndex={edit?.multiline ? 0 : -1}
+              aria-hidden={!edit?.multiline}
               aria-label={edit?.label}
             />
             <button

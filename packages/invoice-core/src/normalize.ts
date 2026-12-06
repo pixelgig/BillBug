@@ -71,7 +71,7 @@ export function normalizeInvoiceData(raw: unknown, base: InvoiceData): InvoiceDa
   }
 
   if (Array.isArray(raw.lineItems)) {
-    out.lineItems = raw.lineItems.slice(0,300).filter(isObject).map(
+    out.lineItems = raw.lineItems.filter(isObject).map(
       (item, index): LineItem => ({
         id: str(item.id, "") || `item-${index + 1}`,
         description: str(item.description, ""),

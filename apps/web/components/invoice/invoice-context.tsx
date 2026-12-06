@@ -19,6 +19,7 @@ type InvoiceAction =
   | { type: "UPDATE_FIELD"; field: keyof InvoiceData; value: InvoiceData[keyof InvoiceData] }
   | { type: "UPDATE_LINE_ITEM"; id: string; field: keyof LineItem; value: LineItem[keyof LineItem] }
   | { type: "ADD_LINE_ITEM" }
+  | { type: "MOVE_LINE_ITEM"; id: string; direction: -1 | 1 }
   | { type: "REMOVE_LINE_ITEM"; id: string }
   | { type: "SET_LOGO"; value: string | null }
   | { type: "SET_STAMP"; value: string | null }
@@ -75,6 +76,16 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         ...state,
         lineItems: state.lineItems.filter((item) => item.id !== action.id),
       }
+    case "MOVE_LINE_ITEM": {
+      const index = state.lineItems.findIndex((item) => item.id === action.id)
+      const destination = index + action.direction
+      if (index < 0 || destination < 0 || destination >= state.lineItems.length) return state
+
+      const lineItems = [...state.lineItems]
+      const [item] = lineItems.splice(index, 1)
+      lineItems.splice(destination, 0, item)
+      return { ...state, lineItems }
+    }
     case "SET_LOGO":
       return {
         ...state,
