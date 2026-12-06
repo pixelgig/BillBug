@@ -1,0 +1,25 @@
+{
+  "name": "invox",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Invox, local-first invoice studio based on Billy",
+  "packageManager": "bun@1.3.14",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build --filter=@billy/web",
+    "lint": "turbo lint",
+    "start": "turbo start",
+    "test": "bun test packages/invoice-core"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.9"
+  },
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ]
+}

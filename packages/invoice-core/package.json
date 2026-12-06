@@ -1,0 +1,21 @@
+{
+  "name": "@billy/invoice-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./agent": "./src/agent/index.ts"
+  },
+  "dependencies": {
+    "lz-string": "^1.5.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@billy/typescript-config": "workspace:*",
+    "typescript": "^5"
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}
