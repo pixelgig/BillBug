@@ -45,10 +45,10 @@ with tempfile.TemporaryDirectory() as tmp:
     # Exclude unrelated upstream landing, sponsorship, connect and founder routes.
     app=ROOT/"apps/web/app"
     for p in app.iterdir():
-        if p.name not in ["editor","globals.css","layout.tsx","page.tsx"]:
+        if p.name not in ["editor","globals.css","landing.css","layout.tsx","page.tsx"]:
             if p.is_dir(): shutil.rmtree(p)
             else: p.unlink()
-    for f in ["public/brand","public/landing","public/llms.txt"]:
+    for f in ["public/llms.txt"]:
         p=ROOT/"apps/web"/f
         if p.is_dir(): shutil.rmtree(p)
         elif p.exists(): p.unlink()
