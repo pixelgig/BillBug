@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 
 import { InvoiceCanvas } from "@/components/invoice/invoice-canvas"
 import {
@@ -11,6 +12,8 @@ import {
 import { CommandPalette } from "@/components/invoice/command-palette"
 import { useModKey, usePersistedFlag } from "@/components/invoice/editor-ui"
 import { InspectorDrawer, SetupRail, TemplateRail } from "@/components/invoice/inspector-panel"
+import { InvoicePage } from "@/components/invoice/invoice-page"
+import { RenderModeProvider } from "@/components/invoice/render-mode"
 import { useEditorCommands } from "@/components/invoice/use-editor-commands"
 import { Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -37,6 +40,7 @@ function EditorWorkspace() {
   const [setupOpen, setSetupOpen] = usePersistedFlag("billy_editor_rail_setup", true)
   const [confirmNew, setConfirmNew] = React.useState(false)
   const [exporting, setExporting] = React.useState(false)
+  const [printing, setPrinting] = React.useState(false)
 
   // Read through a ref so the keyboard handler below never goes stale.
   const stateRef = React.useRef(state)
@@ -44,6 +48,24 @@ function EditorWorkspace() {
     stateRef.current = state
   }, [state])
   const exportingRef = React.useRef(false)
+
+  React.useEffect(() => {
+    // The browser takes a synchronous snapshot after beforeprint.
+    // https://react.dev/reference/react-dom/flushSync#flushing-updates-for-third-party-integrations
+    const beforePrint = () => flushSync(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setPrinting(true)
+    })
+    const afterPrint = () => setPrinting(false)
+    window.addEventListener("beforeprint", beforePrint)
+    window.addEventListener("afterprint", afterPrint)
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint)
+      window.removeEventListener("afterprint", afterPrint)
+    }
+  }, [])
+
+  const handlePrint = React.useCallback(() => window.print(), [])
 
   const handleExport = React.useCallback(async () => {
     if (exportingRef.current) return
@@ -86,6 +108,7 @@ function EditorWorkspace() {
     mode,
     setMode,
     onExport: () => void handleExport(),
+    onPrint: handlePrint,
     onNew: openNewConfirm,
     templatesOpen,
     onToggleTemplates: () => setTemplatesOpen(!templatesOpen),
@@ -115,18 +138,14 @@ function EditorWorkspace() {
       }
 
       if (event.shiftKey) return
-      if (key === "p") {
-        // Replace the browser's print dialog with our real PDF export.
-        event.preventDefault()
-        void handleExport()
-      } else if (key === "e") {
+      if (key === "e") {
         event.preventDefault()
         setMode((current) => (current === "edit" ? "preview" : "edit"))
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [handleExport, dispatch])
+  }, [dispatch])
 
   return (
     <div
@@ -155,6 +174,7 @@ function EditorWorkspace() {
         onOpenSettings={() => setSettingsOpen(true)}
         onNew={() => setConfirmNew(true)}
         onExport={() => void handleExport()}
+        onPrint={handlePrint}
         onOpenCommands={() => setPaletteOpen(true)}
         exporting={exporting}
       />
@@ -178,6 +198,13 @@ function EditorWorkspace() {
         confirmText="Start new"
         type="danger"
       />
+      {printing && (
+        <div className="ed-print-invoice">
+          <RenderModeProvider readOnly>
+            <InvoicePage paginatePages={false} />
+          </RenderModeProvider>
+        </div>
+      )}
     </div>
   )
 }

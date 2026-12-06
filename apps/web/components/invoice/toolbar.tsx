@@ -16,6 +16,7 @@ interface ToolbarProps {
   onOpenSettings: () => void
   onNew: () => void
   onExport: () => void
+  onPrint: () => void
   onOpenCommands: () => void
   exporting: boolean
 }
@@ -26,6 +27,7 @@ export function Toolbar({
   onOpenSettings,
   onNew,
   onExport,
+  onPrint,
   onOpenCommands,
   exporting,
 }: ToolbarProps) {
@@ -128,12 +130,15 @@ export function Toolbar({
           <FilePlusIcon size={16} aria-hidden />
           <span className="ed-btn-label">New</span>
         </button>
+        <button type="button" onClick={onPrint} className="ed-btn ed-btn--secondary ed-print-button" title={`Print invoice (${mod} P)`}>
+          Print
+        </button>
         <button
           type="button"
           onClick={onExport}
           disabled={exporting}
           className="ed-btn ed-btn--primary ed-btn--collapse"
-          title={`Download PDF (${mod} P)`}
+          title="Download PDF"
           aria-label="Download PDF"
         >
           {exporting ? (

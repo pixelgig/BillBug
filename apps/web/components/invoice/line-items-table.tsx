@@ -91,7 +91,7 @@ export function LineItemsTable() {
                   onCommit={(value) => dispatch({ type: "UPDATE_LINE_ITEM", id: item.id, field: "unit", value })}
                   ariaLabel="Unit"
                   placeholder="Unit"
-                  className="break-words text-xs text-[var(--invoice-muted)]"
+                  className="block break-words text-xs text-[var(--invoice-muted)]"
                 />
               </div>
               <EditableNumber

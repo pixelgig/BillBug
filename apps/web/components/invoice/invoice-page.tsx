@@ -54,8 +54,8 @@ function offsetTopWithin(el: HTMLElement, ancestor: HTMLElement): number {
  */
 export const InvoicePage = React.forwardRef<
   HTMLElement,
-  { id?: string; style?: React.CSSProperties }
->(function InvoicePage({ id, style }, ref) {
+  { id?: string; style?: React.CSSProperties; paginatePages?: boolean }
+>(function InvoicePage({ id, style, paginatePages = true }, ref) {
   const state = useInvoiceState()
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const lastSig = React.useRef<string>("")
@@ -73,7 +73,7 @@ export const InvoicePage = React.forwardRef<
 
   const paginate = React.useCallback(() => {
     const section = sectionRef.current
-    if (!section) return
+    if (!section || !paginatePages) return
 
     const blocks = Array.from(
       section.querySelectorAll<HTMLElement>("[data-break-block]"),
@@ -138,7 +138,7 @@ export const InvoicePage = React.forwardRef<
     const totalPages = Math.min(currentPage + 1, MAX_PAGES)
     setPaginatable(true)
     setPageCount((prev) => (prev === totalPages ? prev : totalPages))
-  }, [])
+  }, [paginatePages])
 
   // Recompute after every render (cheap — guarded by the signature) so edits,
   // added/removed rows and toggled fields all re-paginate.
@@ -150,13 +150,13 @@ export const InvoicePage = React.forwardRef<
   // images finishing load).
   React.useEffect(() => {
     const section = sectionRef.current
-    if (!section) return
+    if (!section || !paginatePages) return
     const observer = new ResizeObserver(() => paginate())
     observer.observe(section)
     const inner = section.querySelector<HTMLElement>(".invoice-canvas-inner")
     if (inner) observer.observe(inner)
     return () => observer.disconnect()
-  }, [paginate])
+  }, [paginate, paginatePages])
 
   const multiPage = paginatable && pageCount > 1
   const stackHeight = multiPage

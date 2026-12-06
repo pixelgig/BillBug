@@ -1908,13 +1908,30 @@
 
 }
 
+.ed-print-invoice { display: none; }
+
+@media screen and (max-width: 767px) {
+  .ed-topbar .ed-print-button { display: none; }
+}
+
 @media print {
-  .ed-topbar,
-  .ed-inspector,
-  .ed-floating,
-  .ed-sheet,
-  .ed-hint { display: none !important; }
-  .ed-root, .ed-desk { background: white !important; overflow: visible !important; }
+  @page { margin: 12mm; }
+
+  body:has(.ed-print-invoice) > :not(.ed-root),
+  .ed-root > :not(.ed-print-invoice) { display: none !important; }
+
+  .ed-root { display: block !important; height: auto !important; overflow: visible !important; }
+  .ed-print-invoice { display: block; print-color-adjust: exact; }
+  .ed-print-invoice .invoice-paper-stack,
+  .ed-print-invoice .invoice-canvas {
+    position: static !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .ed-print-invoice .invoice-canvas-inner { display: block !important; }
+  .ed-print-invoice [data-break-block] { break-inside: avoid; }
 }
 
 

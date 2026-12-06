@@ -47,6 +47,7 @@ export function useEditorCommands({
   mode,
   setMode,
   onExport,
+  onPrint,
   onNew,
   templatesOpen,
   onToggleTemplates,
@@ -57,6 +58,7 @@ export function useEditorCommands({
   mode: EditorMode
   setMode: (mode: EditorMode) => void
   onExport: () => void
+  onPrint: () => void
   onNew: () => void
   templatesOpen: boolean
   onToggleTemplates: () => void
@@ -86,7 +88,8 @@ export function useEditorCommands({
           focusLastLineItem()
         },
       },
-      { id: "download", group: "Invoice", label: "Download PDF", keywords: "export print save", shortcut: [mod, "P"], icon: <FileDownIcon size={15} />, run: onExport },
+      { id: "download", group: "Invoice", label: "Download PDF", keywords: "export save", icon: <FileDownIcon size={15} />, run: onExport },
+      { id: "print", group: "Invoice", label: "Print invoice", keywords: "paper A4 Letter save as PDF", shortcut: [mod, "P"], run: onPrint },
       {
         id: "mode",
         group: "Invoice",
@@ -186,6 +189,7 @@ export function useEditorCommands({
     mode,
     setMode,
     onExport,
+    onPrint,
     onNew,
     templatesOpen,
     onToggleTemplates,
