@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from "react"
-import posthog from "@/lib/no-analytics"
 
 import { InvoiceCanvas } from "@/components/invoice/invoice-canvas"
 import {
@@ -16,7 +15,6 @@ import { useEditorCommands } from "@/components/invoice/use-editor-commands"
 import { Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
-import { claimFounderFromUrl } from "@/lib/founder"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
 import { getTemplate } from "@billy/invoice-core"
 
@@ -60,11 +58,6 @@ function EditorWorkspace() {
     const data = stateRef.current
     try {
       await exportInvoicePdf(data)
-      posthog.capture("invoice_pdf_exported", {
-        template_id: data.templateId,
-        invoice_number: data.invoiceNumber,
-        method: "client",
-      })
       toast("PDF downloaded")
     } catch (error) {
       console.error("PDF export failed:", error)
@@ -75,25 +68,7 @@ function EditorWorkspace() {
     }
   }, [toast])
 
-  // A founding member's launch-email link unlocks the Founders template here.
-  React.useEffect(() => {
-    const claim = () =>
-      void claimFounderFromUrl().then((number) => {
-        if (number === undefined) return
-        if (number === null) {
-          toast("That early bird link didn't check out. Open it exactly as it arrived in your email.", "error")
-          return
-        }
-        posthog.capture("founder_unlocked", { founder_number: number })
-        toast(`Welcome, early bird #${number}. The Early Bird template is yours.`)
-      })
-    claim()
-    window.addEventListener("hashchange", claim)
-    return () => window.removeEventListener("hashchange", claim)
-  }, [toast])
-
   const handleNew = React.useCallback(() => {
-    posthog.capture("invoice_reset", { template_id: stateRef.current.templateId })
     dispatch({ type: "RESET_INVOICE" })
     setMode("edit")
     toast("Started a new invoice. Your business details were kept.", "info")
@@ -199,7 +174,7 @@ function EditorWorkspace() {
         onClose={closeConfirm}
         onConfirm={handleNew}
         title="Start a new invoice?"
-        description="Client, line items and dates will be cleared. Your business details, logo, tax rate and currency stay."
+        description="This clears the client and line items and sets new dates. Your business details, logo, tax rate and currency stay."
         confirmText="Start new"
         type="danger"
       />

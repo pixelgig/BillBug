@@ -5,16 +5,15 @@ import * as React from "react"
 import type { InvoiceData, LineItem } from "@billy/invoice-core"
 import {
   applyProfessionPreset,
-  createDefaultInvoice,
+  addDays,
+  createBlankInvoice,
   createLineItem,
+  firstInvoiceNumber,
   nextInvoiceNumber,
   normalizeInvoiceData,
   professionPresets,
-  readInvoiceFromHash,
+  toDateString,
 } from "@billy/invoice-core"
-
-import { useToast } from "@/components/ui/toast"
-import { onInvoiceLink, takeInvoiceLink } from "@/lib/invoice-link-inbox"
 
 type InvoiceAction =
   | { type: "UPDATE_FIELD"; field: keyof InvoiceData; value: InvoiceData[keyof InvoiceData] }
@@ -24,12 +23,21 @@ type InvoiceAction =
   | { type: "SET_LOGO"; value: string | null }
   | { type: "SET_STAMP"; value: string | null }
   | { type: "RESET_INVOICE" }
-  | { type: "SET_ID"; id: string }
   | { type: "LOAD_STATE"; payload: InvoiceData; history?: "reset" }
   | { type: "UNDO" }
   | { type: "REDO" }
 
 const STORAGE_KEY = "invox_invoice_data_v1"
+
+function createDraft(today = new Date()): InvoiceData {
+  const invoiceDate = toDateString(today)
+  return {
+    ...createBlankInvoice(),
+    invoiceNumber: firstInvoiceNumber(today),
+    invoiceDate,
+    dueDate: addDays(invoiceDate, 7),
+  }
+}
 
 const InvoiceStateContext = React.createContext<InvoiceData | null>(null)
 const InvoiceDispatchContext = React.createContext<React.Dispatch<InvoiceAction> | null>(
@@ -79,7 +87,7 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
       }
     case "RESET_INVOICE":
       return {
-        ...createDefaultInvoice(),
+        ...createDraft(),
         invoiceNumber: nextInvoiceNumber(state.invoiceNumber),
         // Preserve business details and logo on reset
         businessName: state.businessName,
@@ -94,7 +102,6 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         taxLabel: state.taxLabel,
         options: state.options,
         gstin: state.gstin,
-        poNumber: state.poNumber,
         bankName: state.bankName,
         bankAccount: state.bankAccount,
         bankIfsc: state.bankIfsc,
@@ -103,48 +110,11 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         taxInclusive: state.taxInclusive,
         reverseCharge: false,
       }
-    case "SET_ID":
-      return {
-        ...state,
-        id: action.id,
-      }
     case "LOAD_STATE":
       return action.payload
     default:
       return state
   }
-}
-
-/* ── Invoices from a link ───────────────────────────────────────────────
-   A link carries no images, and an agent may not know the user's business
-   details. Fill those gaps from the draft already saved in this browser, but
-   never with the sample content a fresh editor starts with. */
-
-const BUSINESS_FIELDS = [
-  "businessName",
-  "businessTagline",
-  "businessAddress",
-  "businessEmail",
-  "businessPhone",
-  "gstin",
-  "bankName",
-  "bankAccount",
-  "bankIfsc",
-] as const satisfies readonly (keyof InvoiceData)[]
-
-function withSavedBusiness(linked: InvoiceData, saved: InvoiceData | null): InvoiceData {
-  if (!saved) return linked
-  const sample = createDefaultInvoice()
-  const merged: InvoiceData = {
-    ...linked,
-    logoUrl: linked.logoUrl ?? saved.logoUrl ?? null,
-    stampUrl: linked.stampUrl ?? saved.stampUrl ?? null,
-  }
-  for (const field of BUSINESS_FIELDS) {
-    const kept = saved[field]
-    if (!merged[field] && typeof kept === "string" && kept && kept !== sample[field]) merged[field] = kept
-  }
-  return merged
 }
 
 /* ── Undo / redo ────────────────────────────────────────────────────────
@@ -197,7 +167,7 @@ export function useInvoiceHistory() {
 export function InvoiceProvider({ children }: { children: React.ReactNode }) {
   const [history, dispatch] = React.useReducer(historyReducer, undefined, () => ({
     past: [],
-    present: createDefaultInvoice(),
+    present: createBlankInvoice(),
     future: [],
   }))
   const state = history.present
@@ -206,85 +176,43 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
     [history.past.length, history.future.length],
   )
 
-  const { toast } = useToast()
-  const stateRef = React.useRef(state)
-  React.useLayoutEffect(() => {
-    stateRef.current = state
-  }, [state])
-
-  // Apply an invoice link (#i=…) on top of `current`, the draft being
-  // replaced. The link was already taken out of the address bar before
-  // analytics started (lib/invoice-link-inbox.ts). On top of a real draft
-  // this is an ordinary edit, so Undo brings the old draft back.
-  const importFromHash = React.useCallback(
-    (current: InvoiceData | null) => {
-      const hash = takeInvoiceLink()
-      const linked = hash ? readInvoiceFromHash(hash) : null
-      if (!linked) return
-
-      if (!linked.ok) {
-        toast(
-          linked.reason === "unsupported"
-            ? "This invoice link is from a newer version of Billy. Refresh and try again."
-            : "This invoice link is damaged. Ask your assistant for a new one.",
-          "error",
-        )
-        return
-      }
-
-      dispatch({
-        type: "LOAD_STATE",
-        payload: withSavedBusiness(linked.data, current),
-        history: current ? undefined : "reset",
-      })
-      toast(
-        current ? "Invoice loaded from your link. Undo brings back your previous draft." : "Invoice loaded from your link.",
-        "info",
-      )
-    },
-    [toast],
-  )
-
-  // Load the saved draft once on mount, then any invoice in the link. The ref
-  // keeps Strict Mode's second mount from loading twice.
   const loadedRef = React.useRef(false)
+  const [loaded, setLoaded] = React.useState(false)
+
   React.useEffect(() => {
     if (loadedRef.current) return
     loadedRef.current = true
 
-    let saved: InvoiceData | null = null
+    const blank = createDraft()
+    let draft = blank
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) saved = normalizeInvoiceData(JSON.parse(raw), createDefaultInvoice())
-    } catch (error) {
-      console.error("Failed to load invoice from localStorage:", error)
-    }
-
-    if (saved) {
-      dispatch({ type: "LOAD_STATE", payload: saved, history: "reset" })
-    } else {
-      const presetId = localStorage.getItem("billy_profession_preset")
-      if (presetId && presetId in professionPresets) {
-        const updated = applyProfessionPreset(createDefaultInvoice(), presetId as keyof typeof professionPresets)
-        dispatch({ type: "LOAD_STATE", payload: updated, history: "reset" })
-        localStorage.removeItem("billy_profession_preset")
+      const saved = raw ? normalizeInvoiceData(JSON.parse(raw), blank) : null
+      if (saved) {
+        draft = saved
+      } else {
+        const presetId = localStorage.getItem("billy_profession_preset")
+        if (presetId && Object.prototype.hasOwnProperty.call(professionPresets, presetId)) {
+          draft = applyProfessionPreset(blank, presetId as keyof typeof professionPresets)
+          localStorage.removeItem("billy_profession_preset")
+        }
       }
+    } catch (error) {
+      console.error("Failed to load the local draft:", error)
     }
 
-    importFromHash(saved)
-  }, [importFromHash])
+    dispatch({ type: "LOAD_STATE", payload: draft, history: "reset" })
+    setLoaded(true)
+  }, [])
 
-  // A link opened while the editor is already showing only changes the hash.
-  React.useEffect(() => onInvoiceLink(() => importFromHash(stateRef.current)), [importFromHash])
-
-  // Save state to localStorage whenever it changes
   React.useEffect(() => {
+    if (!loaded) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch (error) {
-      console.error("Failed to save invoice to localStorage:", error)
+      console.error("Failed to save the local draft:", error)
     }
-  }, [state])
+  }, [loaded, state])
 
   return (
     <InvoiceStateContext.Provider value={state}>

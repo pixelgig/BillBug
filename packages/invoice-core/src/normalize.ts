@@ -44,7 +44,7 @@ function num(value: unknown, fallback: number): number {
 }
 
 /**
- * Coerce untrusted JSON (a shared link, an old draft) onto a complete
+ * Coerce a saved draft onto a complete
  * `InvoiceData`. Anything missing or of the wrong type falls back to `base`,
  * so the editor never receives a shape it can't render. Returns null when
  * `raw` isn't an object at all.

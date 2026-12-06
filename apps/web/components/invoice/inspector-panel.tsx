@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import posthog from "@/lib/no-analytics"
 
 import {
   Select,
@@ -15,9 +14,6 @@ import { PAYMENT_TERMS, addDays, currentTermDays } from "@/lib/payment-terms"
 import { OptionsPanel } from "@/components/invoice/OptionsPanel"
 import { ProfessionPreset } from "@/components/invoice/ProfessionPreset"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
-import { useToast } from "@/components/ui/toast"
-import { FounderUnlockDialog } from "@/components/founders/unlock-dialog"
-import { useFounder } from "@/lib/founder"
 import {
   CURRENCIES,
   TEMPLATES,
@@ -27,7 +23,6 @@ import {
 } from "@billy/invoice-core"
 import {
   CheckIcon,
-  LockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   LayoutGridIcon,
@@ -127,45 +122,21 @@ function TemplateThumb({ template }: { template: Template }) {
 function TemplateGrid() {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
-  const founder = useFounder()
-  const { toast } = useToast()
-  const [unlockOpen, setUnlockOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
-  const closeUnlock = React.useCallback(() => setUnlockOpen(false), [])
-
-  const select = (template: Template) => {
-    if (template.foundersOnly && !founder && state.templateId !== template.id) {
-      setUnlockOpen(true)
-      return
-    }
-    posthog.capture("template_selected", { template_id: template.id, is_pro: template.pro })
-    dispatch({ type: "UPDATE_FIELD", field: "templateId", value: template.id })
-  }
-
-  // Pasting the emailed link unlocks the template on a device that hasn't opened it yet.
-  const unlocked = (number: number) => {
-    const early = TEMPLATES.find((t) => t.foundersOnly)
-    posthog.capture("founder_unlocked", { founder_number: number, via: "paste" })
-    toast(`Welcome, early bird #${number}. The Early Bird template is yours.`)
-    if (early) dispatch({ type: "UPDATE_FIELD", field: "templateId", value: early.id })
-  }
 
   return (
     <div className="grid grid-cols-2 gap-2">
       <input className="col-span-2 min-w-0 rounded border p-2 text-xs" placeholder="Search templates" aria-label="Search templates" value={query} onChange={e=>setQuery(e.target.value)} />
       {TEMPLATES.filter(t => (t.name+" "+t.description).toLowerCase().includes(query.toLowerCase())).map((template) => {
         const selected = state.templateId === template.id
-        const locked = Boolean(template.foundersOnly && !founder && !selected)
         return (
           <button
             key={template.id}
             type="button"
             aria-pressed={selected}
-            aria-haspopup={locked ? "dialog" : undefined}
-            title={locked ? "For billy's early birds" : template.description}
-            onClick={() => select(template)}
+            title={template.description}
+            onClick={() => dispatch({ type: "UPDATE_FIELD", field: "templateId", value: template.id })}
             className="ed-template"
-            data-locked={locked || undefined}
           >
             <span className="relative block">
               <TemplateThumb template={template} />
@@ -176,10 +147,6 @@ function TemplateGrid() {
                 <span className="ed-template-badge" aria-hidden>
                   <CheckIcon size={11} strokeWidth={3} />
                 </span>
-              ) : locked ? (
-                <span className="ed-template-pro ed-template-founders">
-                  <LockIcon size={9} strokeWidth={2.5} /> Early Bird
-                </span>
               ) : null}
             </span>
             <span className="block truncate px-0.5 text-[12px] font-semibold leading-4">
@@ -188,7 +155,6 @@ function TemplateGrid() {
           </button>
         )
       })}
-      <FounderUnlockDialog open={unlockOpen} onClose={closeUnlock} onUnlocked={unlocked} />
     </div>
   )
 }

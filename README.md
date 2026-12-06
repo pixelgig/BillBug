@@ -9,5 +9,6 @@ The repository already contains the Billy foundation. The historical bootstrap s
 Git repository: pixelgig/Invox. Production branch main. Framework preset None. Root directory repository root. Build command: bun install && bun run build. Output: apps/web/out. No Functions, Workers, R2 or D1 needed.
 
 ## Scope
-Billy editor, original templates, adapted colour presets, PDF export (raster-based), local JSON import/export, IndexedDB document library and EpiFive checksum/number validation. Imported template source references are not yet fully ported; no official GST or IRN certification. Advanced GST per-line rates, thermal output, full original layout ports, text-based PDF, profiles, PWA and bulk exports remain open.
+The Billy editor offers original layouts, adapted colour presets, local raster PDF export, and local GST checks. The editor keeps one active draft in browser storage. Clearing browser data can remove it.
+Imported template source references are not yet fully ported. Local GST checks do not verify registration or certify an invoice.
 See docs/UPSTREAM.md for attribution. Never upload real invoice samples to the public repo.

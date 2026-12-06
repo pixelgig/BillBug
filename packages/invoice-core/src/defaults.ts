@@ -76,11 +76,7 @@ export function createDefaultInvoice(today: Date = new Date()): InvoiceData {
   }
 }
 
-/**
- * An invoice with nothing filled in. Shared links store only what differs
- * from this, so it must never change once links are out in the world: add
- * new fields, but don't change what these ones hold.
- */
+/** An invoice before the user enters any details. */
 export function createBlankInvoice(): InvoiceData {
   return {
     businessName: "",
