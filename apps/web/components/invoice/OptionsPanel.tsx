@@ -3,6 +3,7 @@
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 import { InspectorSection, SwitchRow } from "@/components/invoice/editor-ui"
 import { RadioGroup, RadioGroupItem } from "@/components/motion/radio"
+import { GST_STATES } from "@billy/invoice-core"
 import type { InvoiceData } from "@billy/invoice-core"
 
 type Options = InvoiceData["options"]
@@ -71,7 +72,8 @@ export function OptionsPanel() {
         </div>
       </InspectorSection>
 
-      <InspectorSection title="Tax" hint="The rate is edited on the invoice itself.">
+      <InspectorSection title="Tax" hint="Default rate; individual GST rates may be edited on each invoice item.">
+        <label className="block text-xs mb-2">Default tax rate (%)<input type="number" min="0" max="100" step="0.01" className="w-full rounded border p-1" value={state.taxRate} onChange={e=>dispatch({type:"UPDATE_FIELD",field:"taxRate",value:Math.max(0,Math.min(100,Number(e.target.value)||0))})}/></label>
         <RadioGroup
           value={taxMode}
           onValueChange={(value) => setTaxMode(value as TaxMode)}
@@ -88,7 +90,13 @@ export function OptionsPanel() {
           ))}
         </RadioGroup>
 
-        <div className="mt-3 space-y-0.5">
+        <div className="mt-3 space-y-2">
+          <SwitchRow label="Tax-inclusive prices" checked={!!state.taxInclusive} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"taxInclusive",value})}/>
+          {taxMode!=="standard"&&<>
+            <label className="block text-xs">Place of supply<select className="w-full rounded border p-1" value={state.placeOfSupply??""} onChange={e=>dispatch({type:"UPDATE_FIELD",field:"placeOfSupply",value:e.target.value})}><option value="">Select state</option>{GST_STATES.map(s=><option value={s.code} key={s.code}>{s.name} ({s.code})</option>)}</select></label>
+            <p className="text-xs text-slate-600">When a supplier GSTIN and place of supply are entered, GST type is derived from their state codes.</p>
+            <SwitchRow label="Reverse charge (recipient pays)" checked={!!state.reverseCharge} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"reverseCharge",value})}/>
+          </>}
           <SwitchRow
             label="GSTIN"
             description="Your GST number under the address"

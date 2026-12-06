@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { stateLabel, taxMode } from "@billy/invoice-core"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 
@@ -48,6 +49,10 @@ export function ClientSection() {
             className="text-sm text-[var(--invoice-muted)]"
           />
         </div>
+        {taxMode(state)!=="standard" && <>
+          <div><span className="text-xs">Recipient GSTIN: </span><EditableText value={state.clientGstin??""} onCommit={value=>dispatch({type:"UPDATE_FIELD",field:"clientGstin",value})} placeholder="GSTIN (if registered)" className="text-sm"/></div>
+          <div className="text-sm">Place of supply: {stateLabel(state.placeOfSupply??"")||"Not selected"}</div>
+        </>}
       </div>
     </section>
   )

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { taxMode } from "@billy/invoice-core"
 import { EditableText } from "@/components/invoice/editable-text"
 import { LogoUpload } from "@/components/invoice/logo-upload"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
@@ -14,7 +15,7 @@ export function HeaderSection() {
     <section data-break-block className="header-section flex flex-col gap-4 border-b border-[var(--invoice-border)] pb-4 md:flex-row md:items-start md:justify-between">
       <div className="header-brand flex items-center gap-5">
         <div className="header-title-container hidden">
-          <h1 className="header-title text-4xl font-bold tracking-widest text-[var(--invoice-ink)]">INVOICE</h1>
+          <h1 className="header-title text-4xl font-bold tracking-widest text-[var(--invoice-ink)]">{taxMode(state)==="standard"?"INVOICE":"TAX INVOICE"}</h1>
         </div>
         <LogoUpload
           logoUrl={state.logoUrl}
@@ -44,6 +45,7 @@ export function HeaderSection() {
           </div>
         </div>
       </div>
+      {taxMode(state)!=="standard"&&<span className="text-xs font-semibold tracking-wider">TAX INVOICE</span>}
       <div className="header-contact flex flex-col space-y-2 text-sm text-[var(--invoice-muted)] md:text-right">
         <div>
           <EditableText

@@ -12,6 +12,8 @@ const STRING_FIELDS = [
   "clientName",
   "clientAddress",
   "clientEmail",
+  "clientGstin",
+  "placeOfSupply",
   "poNumber",
   "invoiceNumber",
   "invoiceDate",
@@ -52,9 +54,12 @@ export function normalizeInvoiceData(raw: unknown, base: InvoiceData): InvoiceDa
 
   const out: InvoiceData = { ...base, options: { ...base.options } }
 
-  for (const field of STRING_FIELDS) out[field] = str(raw[field], base[field])
+  for (const field of STRING_FIELDS) out[field] = str(raw[field], base[field] ?? "")
   for (const field of NUMBER_FIELDS) out[field] = num(raw[field], base[field])
 
+  out.id = typeof raw.id === "string" ? raw.id : undefined
+  out.taxInclusive = raw.taxInclusive === true
+  out.reverseCharge = raw.reverseCharge === true
   out.logoUrl = typeof raw.logoUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(raw.logoUrl) ? raw.logoUrl : null
   out.stampUrl = typeof raw.stampUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(raw.stampUrl) ? raw.stampUrl : null
 
@@ -66,13 +71,17 @@ export function normalizeInvoiceData(raw: unknown, base: InvoiceData): InvoiceDa
   }
 
   if (Array.isArray(raw.lineItems)) {
-    out.lineItems = raw.lineItems.filter(isObject).map(
+    out.lineItems = raw.lineItems.slice(0,300).filter(isObject).map(
       (item, index): LineItem => ({
         id: str(item.id, "") || `item-${index + 1}`,
         description: str(item.description, ""),
         hsnCode: str(item.hsnCode, ""),
         quantity: num(item.quantity, 1),
         rate: num(item.rate, 0),
+        unit: str(item.unit, ""),
+        gstRate: typeof item.gstRate === "number" && Number.isFinite(item.gstRate) ? Math.max(0,Math.min(100,item.gstRate)) : undefined,
+        cessRate: num(item.cessRate, 0),
+        discountRate: num(item.discountRate, 0),
       }),
     )
   }

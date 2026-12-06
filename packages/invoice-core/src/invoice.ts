@@ -1,3 +1,4 @@
+import { GST_STATES, stateTaxLabel } from "./gst"
 import type { InvoiceData, InvoiceTotals, LineItem } from "./types"
 import { getCurrency, getCurrencyLocale, getCurrencySymbol } from "./currencies"
 
@@ -46,51 +47,46 @@ export function formatPercent(value: number, decimals = DEFAULT_DECIMALS) {
   return `${formatNumber(value, decimals)}%`
 }
 
-export function calculateLineItemAmount(item: LineItem) {
-  return item.quantity * item.rate
+// Money is computed in integer minor units, with percentages in basis points.
+const rounded = (n: bigint, d: bigint) => (n + d/2n)/d
+const scaled = (n: number, places: number, max: number) => {
+  const value = Number.isFinite(n) ? Math.max(0,Math.min(n,max)) : 0
+  return BigInt(Math.round(value * 10**places))
 }
-
+const percent = (n: number) => scaled(n,2,100)
+const money = (n: bigint) => Number(n)/100
+export function taxMode(data: InvoiceData): "standard"|"intra"|"inter" {
+  if (!(data.options.showIGST || data.options.showCGST || data.options.showSGST)) return "standard"
+  const seller=data.gstin.trim().slice(0,2), supply=data.placeOfSupply
+  if(supply && GST_STATES.some(s=>s.code===seller) && GST_STATES.some(s=>s.code===supply)) return seller===supply?"intra":"inter"
+  return data.options.showIGST?"inter":"intra"
+}
+export function localTaxName(data: InvoiceData){return stateTaxLabel(data.gstin.trim().slice(0,2))}
+export function calculateLineItemAmount(item: LineItem) {
+  return money(rounded(scaled(item.quantity,3,1e7)*scaled(item.rate,2,1e10),1000n))
+}
 export function calculateTotals(data: InvoiceData): InvoiceTotals {
-  const subtotal = data.lineItems.reduce((sum, item) => {
-    return sum + calculateLineItemAmount(item)
-  }, 0)
-
-  const gstEnabled =
-    data.options.showCGST ||
-    data.options.showSGST ||
-    data.options.showIGST
-
-  // Discount comes off first; tax is charged on what the client actually
-  // pays (the taxable value), which is also how GST is assessed.
-  const discountAmount = (subtotal * data.discountRate) / 100
-  const taxable = subtotal - discountAmount
-
-  let cgstAmount = 0
-  let sgstAmount = 0
-  let igstAmount = 0
-  let taxAmount = 0
-
-  if (gstEnabled) {
-    if (data.options.showIGST) {
-      igstAmount = (taxable * data.taxRate) / 100
-    } else {
-      cgstAmount = (taxable * data.taxRate) / 200
-      sgstAmount = (taxable * data.taxRate) / 200
+  let gross=0n,discount=0n,taxable=0n,cgst=0n,sgst=0n,igst=0n,other=0n,cess=0n
+  const mode=taxMode(data)
+  for(const item of data.lineItems){
+    const line=rounded(scaled(item.quantity,3,1e7)*scaled(item.rate,2,1e10),1000n)
+    const afterItem=rounded(line*(10000n-percent(item.discountRate??0)),10000n)
+    const net=rounded(afterItem*(10000n-percent(data.discountRate)),10000n)
+    const rate=percent(item.gstRate??data.taxRate), cessRate=mode==="standard"?0n:percent(item.cessRate??0)
+    const base=data.taxInclusive?rounded(net*10000n,10000n+rate+cessRate):net
+    let tax=rounded(base*rate,10000n), lineCess=rounded(base*cessRate,10000n)
+    if(data.taxInclusive){
+      const remaining=net-base
+      if(cessRate===0n) tax=remaining
+      else {tax=tax>remaining?remaining:tax;lineCess=remaining-tax}
     }
-    taxAmount = cgstAmount + sgstAmount + igstAmount
-  } else {
-    taxAmount = (taxable * data.taxRate) / 100
+    gross+=line;discount+=line-net;taxable+=base;cess+=lineCess
+    if(mode==="intra"){const half=rounded(tax,2n);cgst+=half;sgst+=tax-half}
+    else if(mode==="inter")igst+=tax
+    else other+=tax
   }
-
-  const total = taxable + taxAmount
-
-  return {
-    subtotal,
-    taxAmount,
-    cgstAmount,
-    sgstAmount,
-    igstAmount,
-    discountAmount,
-    total,
-  }
+  const tax=cgst+sgst+igst+other
+  return {subtotal:money(gross),discountAmount:money(discount),taxableAmount:money(taxable),
+    taxAmount:money(tax),cgstAmount:money(cgst),sgstAmount:money(sgst),igstAmount:money(igst),cessAmount:money(cess),
+    total:money(taxable+(data.reverseCharge&&mode!=="standard"?0n:tax+cess))}
 }

@@ -4,6 +4,10 @@ export interface LineItem {
   hsnCode: string
   quantity: number
   rate: number
+  unit?: string
+  gstRate?: number
+  cessRate?: number
+  discountRate?: number
 }
 
 export interface InvoiceOptions {
@@ -31,6 +35,10 @@ export interface InvoiceData {
   clientName: string
   clientAddress: string
   clientEmail: string
+  clientGstin?: string
+  placeOfSupply?: string
+  taxInclusive?: boolean
+  reverseCharge?: boolean
   poNumber: string
   invoiceNumber: string
   invoiceDate: string
@@ -53,6 +61,8 @@ export interface InvoiceData {
 
 export interface InvoiceTotals {
   subtotal: number
+  taxableAmount: number
+  cessAmount: number
   taxAmount: number
   cgstAmount: number
   sgstAmount: number

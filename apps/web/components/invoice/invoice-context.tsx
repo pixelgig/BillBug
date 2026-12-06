@@ -99,6 +99,9 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         bankAccount: state.bankAccount,
         bankIfsc: state.bankIfsc,
         reverseChargeLabel: state.reverseChargeLabel,
+        placeOfSupply: "",
+        taxInclusive: state.taxInclusive,
+        reverseCharge: false,
       }
     case "SET_ID":
       return {

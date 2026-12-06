@@ -6,7 +6,7 @@ import { EditableNumber } from "@/components/invoice/editable-number"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 import { useReadOnly } from "@/components/invoice/render-mode"
-import { calculateLineItemAmount, formatCurrency } from "@billy/invoice-core"
+import { calculateLineItemAmount, formatCurrency, taxMode } from "@billy/invoice-core"
 import { Button } from "@/components/ui/button"
 import { PlusIcon, TrashIcon } from "@/components/icons/rune"
 
@@ -52,7 +52,7 @@ export function LineItemsTable() {
                     }`
               }`}
             >
-              <EditableText
+              <div className="min-w-0"><EditableText
                 value={item.description}
                 onCommit={(value) =>
                   dispatch({
@@ -65,6 +65,8 @@ export function LineItemsTable() {
                 placeholder="Service or item description"
                 className="text-sm text-[var(--invoice-ink)]"
               />
+              {taxMode(state)!=="standard" && <span className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--invoice-muted)]">GST <EditableNumber value={item.gstRate??state.taxRate} onCommit={value=>dispatch({type:"UPDATE_LINE_ITEM",id:item.id,field:"gstRate",value})} ariaLabel="Item GST rate" min={0} step={0.1} decimals={2}/> % {item.cessRate?` · Cess ${item.cessRate}%`:""}</span>}
+              </div>
               {showHSN && (
                 <EditableText
                   value={item.hsnCode}
@@ -93,7 +95,7 @@ export function LineItemsTable() {
                 ariaLabel="Quantity"
                 min={0}
                 step={1}
-                decimals={0}
+                decimals={3}
                 className="justify-end text-sm"
               />
               <EditableNumber
