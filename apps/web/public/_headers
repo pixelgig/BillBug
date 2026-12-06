@@ -1,4 +1,4 @@
-# Cloudflare security headers, read by the static-assets Worker (wrangler.jsonc).
+# Cloudflare Pages applies these headers to the static export.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
