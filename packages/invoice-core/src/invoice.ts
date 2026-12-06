@@ -1,4 +1,4 @@
-import { GST_STATES, stateTaxLabel } from "./gst"
+import { isIntraState, stateName, stateTaxLabel, validateGstin } from "./gst"
 import type { InvoiceData, InvoiceTotals, LineItem } from "./types"
 import { getCurrency, getCurrencyLocale, getCurrencySymbol } from "./currencies"
 
@@ -57,11 +57,18 @@ const percent = (n: number) => scaled(n,2,100)
 const money = (n: bigint) => Number(n)/100
 export function taxMode(data: InvoiceData): "standard"|"intra"|"inter" {
   if (!(data.options.showIGST || data.options.showCGST || data.options.showSGST)) return "standard"
-  const seller=data.gstin.trim().slice(0,2), supply=data.placeOfSupply
-  if(supply && GST_STATES.some(s=>s.code===seller) && GST_STATES.some(s=>s.code===supply)) return seller===supply?"intra":"inter"
-  return data.options.showIGST?"inter":"intra"
+  const supplier = validateGstin(data.gstin)
+  const supply = data.placeOfSupply
+  if (supplier.ok && stateName(supplier.stateCode) && supply && stateName(supply)) {
+    return isIntraState(supplier.stateCode, supply) ? "intra" : "inter"
+  }
+  return data.options.showIGST ? "inter" : "intra"
 }
-export function localTaxName(data: InvoiceData){return stateTaxLabel(data.gstin.trim().slice(0,2))}
+
+export function localTaxName(data: InvoiceData) {
+  const supplier = validateGstin(data.gstin)
+  return supplier.ok ? stateTaxLabel(supplier.stateCode) : "SGST"
+}
 export function calculateLineItemAmount(item: LineItem) {
   return money(rounded(scaled(item.quantity,3,1e7)*scaled(item.rate,2,1e10),1000n))
 }

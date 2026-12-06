@@ -9,8 +9,7 @@ const monorepoRoot = join(process.cwd(), "..", "..");
 const nextConfig: NextConfig = {
   turbopack: { root: monorepoRoot },
 
-  // Fully static build (no server). `next build` emits `out/` — deploy to
-  // Cloudflare Workers static assets. There is no backend: no API routes, no auth, no DB.
+  // Cloudflare Pages serves the static output in out/.
   output: "export",
 
   // Compile the internal TS workspace package on the fly.
@@ -22,9 +21,7 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   trailingSlash: true,
 
-  // NOTE: rewrites/redirects/headers and middleware do NOT run in a static
-  // export. Security headers live in `public/_headers` (Cloudflare reads it), and
-  // PostHog is pointed straight at its host in `instrumentation-client.ts`.
+  // Cloudflare Pages applies the headers from public/_headers.
 };
 
 export default nextConfig;

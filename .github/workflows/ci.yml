@@ -23,12 +23,12 @@ jobs:
         with:
           bun-version: '1.3.14'
       - run: bun install --frozen-lockfile
-      - run: bun test packages/invoice-core/src/invoice.test.ts packages/invoice-core/src/invox-gst.test.ts
+      - run: bun run test
       - run: bun run build
       - run: |
           test -f apps/web/out/index.html
           test "$(find apps/web/out -type f | wc -l)" -le 20000
-          test -z "$(find apps/web/out -type f -size +25M -print)"
+          test -z "$(find apps/web/out -type f -size +26214400c -print)"
       - uses: actions/upload-artifact@v4
         with:
           name: invox-cloudflare-pages

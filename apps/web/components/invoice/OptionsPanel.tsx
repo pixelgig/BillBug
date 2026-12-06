@@ -3,7 +3,7 @@
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 import { InspectorSection, SwitchRow } from "@/components/invoice/editor-ui"
 import { RadioGroup, RadioGroupItem } from "@/components/motion/radio"
-import { GST_STATES } from "@billy/invoice-core"
+import { GST_STATES, localTaxName, taxMode as appliedTaxMode } from "@billy/invoice-core"
 import type { InvoiceData } from "@billy/invoice-core"
 
 type Options = InvoiceData["options"]
@@ -47,6 +47,7 @@ export function OptionsPanel() {
   }
 
   const taxMode = taxModeOf(state.options)
+  const appliedMode = appliedTaxMode(state)
 
   return (
     <>
@@ -94,7 +95,11 @@ export function OptionsPanel() {
           <SwitchRow label="Tax-inclusive prices" checked={!!state.taxInclusive} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"taxInclusive",value})}/>
           {taxMode!=="standard"&&<>
             <label className="block text-xs">Place of supply<select className="w-full rounded border p-1" value={state.placeOfSupply??""} onChange={e=>dispatch({type:"UPDATE_FIELD",field:"placeOfSupply",value:e.target.value})}><option value="">Select state</option>{GST_STATES.map(s=><option value={s.code} key={s.code}>{s.name} ({s.code})</option>)}</select></label>
-            <p className="text-xs text-slate-600">When a supplier GSTIN and place of supply are entered, GST type is derived from their state codes.</p>
+            <p className="text-xs text-slate-600">
+              Applied: {appliedMode === "inter" ? "IGST" : `CGST + ${localTaxName(state)}`}.
+              A supplier GSTIN that passes local validation and a known place of supply determine the split.
+              Otherwise the selected tax type applies.
+            </p>
             <SwitchRow label="Reverse charge (recipient pays)" checked={!!state.reverseCharge} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"reverseCharge",value})}/>
           </>}
           <SwitchRow

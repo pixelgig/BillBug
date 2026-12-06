@@ -8,23 +8,22 @@ import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoic
 import { useReadOnly } from "@/components/invoice/render-mode"
 import { calculateLineItemAmount, formatCurrency, taxMode } from "@billy/invoice-core"
 import { Button } from "@/components/ui/button"
-import { PlusIcon, TrashIcon } from "@/components/icons/rune"
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, TrashIcon } from "@/components/icons/rune"
 
 export function LineItemsTable() {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const readOnly = useReadOnly()
   const showHSN = state.options.showHSNCode
+  const columns = readOnly
+    ? showHSN ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr]" : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr]"
+    : showHSN ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr_4.5rem]" : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr_4.5rem]"
 
   return (
     <section className="line-items-section space-y-4">
       <div
         data-break-block
-        className={`line-items-header grid gap-3 border-b border-[var(--invoice-border)] pb-3 text-xs font-semibold uppercase text-[var(--invoice-subtle)] ${
-          showHSN
-            ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr]"
-            : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr]"
-        }`}
+        className={`line-items-header grid gap-3 border-b border-[var(--invoice-border)] px-2 pb-3 text-xs font-semibold uppercase text-[var(--invoice-subtle)] ${columns}`}
       >
         <span>Description</span>
         {showHSN && <span>HSN/SAC</span>}
@@ -33,23 +32,15 @@ export function LineItemsTable() {
         <span className="text-right">Amount</span>
       </div>
       <div className="line-items-body space-y-3">
-        {state.lineItems.map((item) => {
+        {state.lineItems.map((item, index) => {
           const amount = calculateLineItemAmount(item)
 
           return (
             <div
               key={item.id}
               data-break-block
-              className={`line-item-row group grid items-center gap-3 rounded-md border border-transparent px-2 py-3 ${
-                readOnly
-                  ? showHSN
-                    ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr]"
-                    : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr]"
-                  : `transition hover:border-[var(--invoice-border)] hover:bg-[rgba(0,112,215,0.04)] focus-within:border-[var(--invoice-border)] focus-within:bg-white ${
-                      showHSN
-                        ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr_auto]"
-                        : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr_auto]"
-                    }`
+              className={`line-item-row grid items-center gap-3 rounded-md border border-transparent px-2 py-3 ${columns} ${
+                readOnly ? "" : "transition hover:border-[var(--invoice-border)] hover:bg-[rgba(0,112,215,0.04)] focus-within:border-[var(--invoice-border)] focus-within:bg-white"
               }`}
             >
               <div className="min-w-0"><EditableText
@@ -63,6 +54,7 @@ export function LineItemsTable() {
                   })
                 }
                 placeholder="Service or item description"
+                ariaLabel="Line item description"
                 className="text-sm text-[var(--invoice-ink)]"
               />
               {taxMode(state)!=="standard" && <span className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--invoice-muted)]">GST <EditableNumber value={item.gstRate??state.taxRate} onCommit={value=>dispatch({type:"UPDATE_LINE_ITEM",id:item.id,field:"gstRate",value})} ariaLabel="Item GST rate" min={0} step={0.1} decimals={2}/> % {item.cessRate?` · Cess ${item.cessRate}%`:""}</span>}
@@ -79,25 +71,29 @@ export function LineItemsTable() {
                     })
                   }
                   placeholder="HSN/SAC"
+                  ariaLabel="HSN/SAC"
                   className="text-sm text-[var(--invoice-muted)]"
                 />
               )}
-              <EditableNumber
-                value={item.quantity}
-                onCommit={(value) =>
-                  dispatch({
-                    type: "UPDATE_LINE_ITEM",
-                    id: item.id,
-                    field: "quantity",
-                    value,
-                  })
-                }
-                ariaLabel="Quantity"
-                min={0}
-                step={1}
-                decimals={3}
-                className="justify-end text-sm"
-              />
+              <div className="min-w-0 text-right">
+                <EditableNumber
+                  value={item.quantity}
+                  onCommit={(value) => dispatch({ type: "UPDATE_LINE_ITEM", id: item.id, field: "quantity", value })}
+                  ariaLabel="Quantity"
+                  min={0}
+                  step={1}
+                  decimals={3}
+                  className="justify-end text-sm"
+                />
+                <EditableText
+                  displayAs="div"
+                  value={item.unit ?? ""}
+                  onCommit={(value) => dispatch({ type: "UPDATE_LINE_ITEM", id: item.id, field: "unit", value })}
+                  ariaLabel="Unit"
+                  placeholder="Unit"
+                  className="block break-words text-xs text-[var(--invoice-muted)]"
+                />
+              </div>
               <EditableNumber
                 value={item.rate}
                 onCommit={(value) =>
@@ -118,18 +114,41 @@ export function LineItemsTable() {
                 {formatCurrency(amount, state.currency)}
               </span>
               {!readOnly && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() =>
-                    dispatch({ type: "REMOVE_LINE_ITEM", id: item.id })
-                  }
-                  className="text-[var(--invoice-subtle)] opacity-0 transition hover:text-[#D92D20] group-hover:opacity-100 focus-visible:opacity-100"
-                  aria-label="Remove line item"
-                >
-                  <TrashIcon size={16} />
-                </Button>
+                <div role="group" aria-label={`Actions for line item ${index + 1}`} className="flex items-center">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={index === 0}
+                    onClick={() => dispatch({ type: "MOVE_LINE_ITEM", id: item.id, direction: -1 })}
+                    aria-label="Move line item up"
+                    title="Move line item up"
+                  >
+                    <ChevronUpIcon size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={index === state.lineItems.length - 1}
+                    onClick={() => dispatch({ type: "MOVE_LINE_ITEM", id: item.id, direction: 1 })}
+                    aria-label="Move line item down"
+                    title="Move line item down"
+                  >
+                    <ChevronDownIcon size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => dispatch({ type: "REMOVE_LINE_ITEM", id: item.id })}
+                    className="text-[var(--invoice-subtle)] hover:text-[#D92D20]"
+                    aria-label="Remove line item"
+                    title="Remove line item"
+                  >
+                    <TrashIcon size={16} />
+                  </Button>
+                </div>
               )}
             </div>
           )

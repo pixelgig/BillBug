@@ -44,7 +44,7 @@ function num(value: unknown, fallback: number): number {
 }
 
 /**
- * Coerce untrusted JSON (a shared link, an old draft) onto a complete
+ * Coerce a saved draft onto a complete
  * `InvoiceData`. Anything missing or of the wrong type falls back to `base`,
  * so the editor never receives a shape it can't render. Returns null when
  * `raw` isn't an object at all.
@@ -71,7 +71,7 @@ export function normalizeInvoiceData(raw: unknown, base: InvoiceData): InvoiceDa
   }
 
   if (Array.isArray(raw.lineItems)) {
-    out.lineItems = raw.lineItems.slice(0,300).filter(isObject).map(
+    out.lineItems = raw.lineItems.filter(isObject).map(
       (item, index): LineItem => ({
         id: str(item.id, "") || `item-${index + 1}`,
         description: str(item.description, ""),

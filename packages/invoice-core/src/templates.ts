@@ -9,8 +9,6 @@ export interface Template {
   fontFamily: string
   cssFontFamily: string
   colors: ThemeColors
-  /** Unlocked by a founding-member link (see founders.ts); hidden or locked for everyone else. */
-  foundersOnly?: boolean
   layoutId?: string
 }
 
@@ -107,30 +105,23 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "founders",
-    name: "Early Bird",
-    description: "For billy's early birds: billy blue with a hand-drawn underline",
+    name: "Blue Signature",
+    description: "Bright blue masthead with a hand-drawn underline",
     pro: false,
-    foundersOnly: false,
     fontFamily: "'Geist', Arial, sans-serif",
     cssFontFamily: THEME_TOKENS.founders.cssFontFamily,
     colors: THEME_TOKENS.founders.colors,
   }
 ]
 
-/**
- * Templates an agent surface may offer. The Early Bird design is unlocked by a
- * founder link in the editor (see founders.ts); agents and the CLI have no
- * unlock, so they never list or accept it.
- */
 // Apply the upstream palettes to Billy's shared document layouts.
 for (const preset of INVOX_PRESETS) {
   const base = TEMPLATES.find(t => t.id === preset.base) ?? TEMPLATES[0]
   TEMPLATES.push({ ...base, id: preset.id, name: preset.name,
     description: preset.source + " palette adapted to " + base.name,
-    layoutId: base.id, pro: false, foundersOnly: false,
+    layoutId: base.id, pro: false,
     colors: {...base.colors, accent: preset.accent, primary: preset.accent} })
 }
-export const SELECTABLE_TEMPLATES = TEMPLATES.filter((t) => !t.foundersOnly)
 
 export function getTemplate(id: string): Template {
   return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0]

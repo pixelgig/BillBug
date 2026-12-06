@@ -1,13 +1,12 @@
 'use client'
 
 import * as React from "react"
-import { DocumentTools } from "./document-tools"
 import { Brand } from "@/components/brand"
 
 import { Kbd, useModKey } from "@/components/invoice/editor-ui"
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs"
 import { useInvoiceDispatch, useInvoiceHistory, useInvoiceState } from "@/components/invoice/invoice-context"
-import { CloudIcon, EyeIcon, FileDownIcon, FilePlusIcon, PencilIcon, RedoIcon, SearchIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "@/components/icons/rune"
+import { EyeIcon, FileDownIcon, FilePlusIcon, PencilIcon, RedoIcon, SearchIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "@/components/icons/rune"
 
 export type EditorMode = "edit" | "preview"
 
@@ -17,44 +16,9 @@ interface ToolbarProps {
   onOpenSettings: () => void
   onNew: () => void
   onExport: () => void
+  onPrint: () => void
   onOpenCommands: () => void
   exporting: boolean
-}
-
-/**
- * The invoice auto-saves to localStorage on every change (see
- * InvoiceProvider). This mirrors that as a quiet status so people know their
- * edits are safe without a save button.
- */
-function SaveStatus() {
-  const state = useInvoiceState()
-  const [saving, setSaving] = React.useState(false)
-  const first = React.useRef(true)
-
-  React.useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    setSaving(true)
-    const timer = window.setTimeout(() => setSaving(false), 700)
-    return () => window.clearTimeout(timer)
-  }, [state])
-
-  return (
-    <span
-      className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-4 xl:inline-flex"
-      aria-live="polite"
-      title="Saved in this browser. Nothing leaves your device."
-    >
-      {saving ? (
-        <SpinnerIcon size={14} className="animate-spin" aria-hidden />
-      ) : (
-        <CloudIcon size={14} aria-hidden />
-      )}
-      {saving ? "Saving…" : "Saved on this device"}
-    </span>
-  )
 }
 
 export function Toolbar({
@@ -63,6 +27,7 @@ export function Toolbar({
   onOpenSettings,
   onNew,
   onExport,
+  onPrint,
   onOpenCommands,
   exporting,
 }: ToolbarProps) {
@@ -84,7 +49,12 @@ export function Toolbar({
             <span className="hidden truncate text-sm leading-5 xl:inline">· {state.clientName}</span>
           )}
         </div>
-        <SaveStatus />
+        <span
+          className="hidden shrink-0 whitespace-nowrap text-xs leading-4 xl:inline"
+          title="Clearing browser data can remove this draft."
+        >
+          Local draft
+        </span>
       </div>
 
       <Tabs
@@ -141,7 +111,6 @@ export function Toolbar({
             <RedoIcon size={16} aria-hidden />
           </button>
         </div>
-        <DocumentTools />
         <span className="ed-divider" aria-hidden />
         <button
           type="button"
@@ -161,12 +130,15 @@ export function Toolbar({
           <FilePlusIcon size={16} aria-hidden />
           <span className="ed-btn-label">New</span>
         </button>
+        <button type="button" onClick={onPrint} className="ed-btn ed-btn--secondary ed-print-button" title={`Print invoice (${mod} P)`}>
+          Print
+        </button>
         <button
           type="button"
           onClick={onExport}
           disabled={exporting}
           className="ed-btn ed-btn--primary ed-btn--collapse"
-          title={`Download PDF (${mod} P)`}
+          title="Download PDF"
           aria-label="Download PDF"
         >
           {exporting ? (

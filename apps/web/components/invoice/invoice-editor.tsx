@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from "react"
-import posthog from "@/lib/no-analytics"
+import { flushSync } from "react-dom"
 
 import { InvoiceCanvas } from "@/components/invoice/invoice-canvas"
 import {
@@ -12,11 +12,12 @@ import {
 import { CommandPalette } from "@/components/invoice/command-palette"
 import { useModKey, usePersistedFlag } from "@/components/invoice/editor-ui"
 import { InspectorDrawer, SetupRail, TemplateRail } from "@/components/invoice/inspector-panel"
+import { InvoicePage } from "@/components/invoice/invoice-page"
+import { RenderModeProvider } from "@/components/invoice/render-mode"
 import { useEditorCommands } from "@/components/invoice/use-editor-commands"
 import { Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
-import { claimFounderFromUrl } from "@/lib/founder"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
 import { getTemplate } from "@billy/invoice-core"
 
@@ -39,6 +40,7 @@ function EditorWorkspace() {
   const [setupOpen, setSetupOpen] = usePersistedFlag("billy_editor_rail_setup", true)
   const [confirmNew, setConfirmNew] = React.useState(false)
   const [exporting, setExporting] = React.useState(false)
+  const [printing, setPrinting] = React.useState(false)
 
   // Read through a ref so the keyboard handler below never goes stale.
   const stateRef = React.useRef(state)
@@ -46,6 +48,24 @@ function EditorWorkspace() {
     stateRef.current = state
   }, [state])
   const exportingRef = React.useRef(false)
+
+  React.useEffect(() => {
+    // The browser takes a synchronous snapshot after beforeprint.
+    // https://react.dev/reference/react-dom/flushSync#flushing-updates-for-third-party-integrations
+    const beforePrint = () => flushSync(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setPrinting(true)
+    })
+    const afterPrint = () => setPrinting(false)
+    window.addEventListener("beforeprint", beforePrint)
+    window.addEventListener("afterprint", afterPrint)
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint)
+      window.removeEventListener("afterprint", afterPrint)
+    }
+  }, [])
+
+  const handlePrint = React.useCallback(() => window.print(), [])
 
   const handleExport = React.useCallback(async () => {
     if (exportingRef.current) return
@@ -60,11 +80,6 @@ function EditorWorkspace() {
     const data = stateRef.current
     try {
       await exportInvoicePdf(data)
-      posthog.capture("invoice_pdf_exported", {
-        template_id: data.templateId,
-        invoice_number: data.invoiceNumber,
-        method: "client",
-      })
       toast("PDF downloaded")
     } catch (error) {
       console.error("PDF export failed:", error)
@@ -75,25 +90,7 @@ function EditorWorkspace() {
     }
   }, [toast])
 
-  // A founding member's launch-email link unlocks the Founders template here.
-  React.useEffect(() => {
-    const claim = () =>
-      void claimFounderFromUrl().then((number) => {
-        if (number === undefined) return
-        if (number === null) {
-          toast("That early bird link didn't check out. Open it exactly as it arrived in your email.", "error")
-          return
-        }
-        posthog.capture("founder_unlocked", { founder_number: number })
-        toast(`Welcome, early bird #${number}. The Early Bird template is yours.`)
-      })
-    claim()
-    window.addEventListener("hashchange", claim)
-    return () => window.removeEventListener("hashchange", claim)
-  }, [toast])
-
   const handleNew = React.useCallback(() => {
-    posthog.capture("invoice_reset", { template_id: stateRef.current.templateId })
     dispatch({ type: "RESET_INVOICE" })
     setMode("edit")
     toast("Started a new invoice. Your business details were kept.", "info")
@@ -111,6 +108,7 @@ function EditorWorkspace() {
     mode,
     setMode,
     onExport: () => void handleExport(),
+    onPrint: handlePrint,
     onNew: openNewConfirm,
     templatesOpen,
     onToggleTemplates: () => setTemplatesOpen(!templatesOpen),
@@ -140,18 +138,14 @@ function EditorWorkspace() {
       }
 
       if (event.shiftKey) return
-      if (key === "p") {
-        // Replace the browser's print dialog with our real PDF export.
-        event.preventDefault()
-        void handleExport()
-      } else if (key === "e") {
+      if (key === "e") {
         event.preventDefault()
         setMode((current) => (current === "edit" ? "preview" : "edit"))
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [handleExport, dispatch])
+  }, [dispatch])
 
   return (
     <div
@@ -180,6 +174,7 @@ function EditorWorkspace() {
         onOpenSettings={() => setSettingsOpen(true)}
         onNew={() => setConfirmNew(true)}
         onExport={() => void handleExport()}
+        onPrint={handlePrint}
         onOpenCommands={() => setPaletteOpen(true)}
         exporting={exporting}
       />
@@ -199,10 +194,17 @@ function EditorWorkspace() {
         onClose={closeConfirm}
         onConfirm={handleNew}
         title="Start a new invoice?"
-        description="Client, line items and dates will be cleared. Your business details, logo, tax rate and currency stay."
+        description="This clears the client and line items and sets new dates. Your business details, logo, tax rate and currency stay."
         confirmText="Start new"
         type="danger"
       />
+      {printing && (
+        <div className="ed-print-invoice">
+          <RenderModeProvider readOnly>
+            <InvoicePage paginatePages={false} />
+          </RenderModeProvider>
+        </div>
+      )}
     </div>
   )
 }
