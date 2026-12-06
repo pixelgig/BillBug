@@ -1,8 +1,8 @@
 {
-  "name": "invox",
+  "name": "billbug",
   "private": true,
   "version": "0.1.0",
-  "description": "Invox, local-first invoice studio based on Billy",
+  "description": "BillBug, local-first invoice studio based on Billy",
   "packageManager": "bun@1.3.14",
   "workspaces": [
     "apps/*",

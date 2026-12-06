@@ -28,7 +28,7 @@ type InvoiceAction =
   | { type: "UNDO" }
   | { type: "REDO" }
 
-const STORAGE_KEY = "invox_invoice_data_v1"
+const STORAGE_KEY = "billbug_invoice_data_v1"
 
 function createDraft(today = new Date()): InvoiceData {
   const invoiceDate = toDateString(today)
@@ -197,7 +197,7 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
     const blank = createDraft()
     let draft = blank
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("invox_invoice_data_v1")
       const saved = raw ? normalizeInvoiceData(JSON.parse(raw), blank) : null
       if (saved) {
         draft = saved

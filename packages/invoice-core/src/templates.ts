@@ -1,4 +1,4 @@
-import { INVOX_PRESETS } from "./invox-presets"
+import { BILLBUG_PRESETS } from "./billbug-presets"
 import { THEME_TOKENS, ThemeColors } from "./theme"
 
 export interface Template {
@@ -115,7 +115,7 @@ export const TEMPLATES: Template[] = [
 ]
 
 // Apply the upstream palettes to Billy's shared document layouts.
-for (const preset of INVOX_PRESETS) {
+for (const preset of BILLBUG_PRESETS) {
   const base = TEMPLATES.find(t => t.id === preset.base) ?? TEMPLATES[0]
   TEMPLATES.push({ ...base, id: preset.id, name: preset.name,
     description: preset.source + " palette adapted to " + base.name,

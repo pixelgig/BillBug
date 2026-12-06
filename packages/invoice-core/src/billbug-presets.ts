@@ -1,5 +1,5 @@
 // Adapted palette inventory; upstream layouts remain in upstream-reference.
-export const INVOX_PRESETS = [
+export const BILLBUG_PRESETS = [
   {
     "id": "fig-classic",
     "name": "Classic \u2014 Royal Blue",

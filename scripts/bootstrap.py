@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path.cwd()
 if (ROOT / "apps/web/package.json").exists():
-    print("Invox source already imported; bootstrap is intentionally non-destructive.")
+    print("BillBug source already imported; bootstrap is intentionally non-destructive.")
     raise SystemExit(0)
 SOURCES = {
     "billy": ("vedantlavale/billy", "2ea6f2780219aae71f30521e9ecf6ae1356ebb8d"),
@@ -76,15 +76,15 @@ with tempfile.TemporaryDirectory() as tmp:
     for name,base in [("Classic GST","mono-classic"),("Modern GST","modern-green"),("Minimal GST","clean")]:
         for color in ["#1d4ed8","#0f766e","#15803d","#9f1239","#334155","#b45309"]:
             palettes.append({"id":"epi-"+name.lower().replace(" ","-")+"-"+color[1:],"name":name+" / "+color,"base":base,"accent":color,"source":"EpiFive"})
-    write("packages/invoice-core/src/invox-presets.ts","// Adapted palette inventory; upstream layouts remain in upstream-reference.\nexport const INVOX_PRESETS = "+json.dumps(palettes,indent=2)+" as const;\n")
+    write("packages/invoice-core/src/billbug-presets.ts","// Adapted palette inventory; upstream layouts remain in upstream-reference.\nexport const BILLBUG_PRESETS = "+json.dumps(palettes,indent=2)+" as const;\n")
     def extend_templates(s):
         s=s.replace("pro: true","pro: false").replace("foundersOnly: true","foundersOnly: false")
-        s='import { INVOX_PRESETS } from "./invox-presets"\n'+s
+        s='import { BILLBUG_PRESETS } from "./billbug-presets"\n'+s
         s=s.replace("  foundersOnly?: boolean","  foundersOnly?: boolean\n  layoutId?: string")
         mark="export const SELECTABLE_TEMPLATES"
         i=s.index(mark)
         s=s[:i]+"""// Apply the upstream palettes to Billy's shared document layouts.
-for (const preset of INVOX_PRESETS) {
+for (const preset of BILLBUG_PRESETS) {
   const base = TEMPLATES.find(t => t.id === preset.base) ?? TEMPLATES[0]
   TEMPLATES.push({ ...base, id: preset.id, name: preset.name,
     description: preset.source + " palette adapted to " + base.name,
@@ -106,36 +106,36 @@ for (const preset of INVOX_PRESETS) {
         d=json.loads(s);d["dependencies"].pop("posthog-js",None);return json.dumps(d,indent=2)+"\n"
     patch("apps/web/package.json",pkg)
     def rootpkg(s):
-        d=json.loads(s);d["name"]="invox";d["description"]="Invox, local-first invoice studio based on Billy";d["scripts"]["build"]="turbo build --filter=@billy/web";d["scripts"]["test"]="bun test packages/invoice-core";d["devDependencies"].pop("wrangler",None);return json.dumps(d,indent=2)+"\n"
+        d=json.loads(s);d["name"]="billbug";d["description"]="BillBug, local-first invoice studio based on Billy";d["scripts"]["build"]="turbo build --filter=@billy/web";d["scripts"]["test"]="bun test packages/invoice-core";d["devDependencies"].pop("wrangler",None);return json.dumps(d,indent=2)+"\n"
     patch("package.json",rootpkg)
     patch("apps/web/next.config.ts",lambda s:s.replace("skipTrailingSlashRedirect: true,","skipTrailingSlashRedirect: true,\n  trailingSlash: true,"))
-    patch("apps/web/components/brand.tsx",lambda s:s.replace("Billy home","Invox home").replace('>billy</span>','>invox</span>'))
-    patch("apps/web/app/editor/page.tsx",lambda s:s.replace("| Billy","| Invox"))
+    patch("apps/web/components/brand.tsx",lambda s:s.replace("Billy home","BillBug home").replace('>billy</span>','>billbug</span>'))
+    patch("apps/web/app/editor/page.tsx",lambda s:s.replace("| Billy","| BillBug"))
     patch("apps/web/lib/links.ts",lambda s:s.replace("vedantlavale/billy","pixelgig/Invox"))
     # The remaining SEO helper is not used by the active app. Remove upstream contact/domain.
-    patch("apps/web/lib/seo.ts",lambda s:s.replace("https://www.trybilly.tech","https://invox.pages.dev").replace("hello@trybilly.tech","").replace('SITE_NAME = "billy"','SITE_NAME = "Invox"'))
+    patch("apps/web/lib/seo.ts",lambda s:s.replace("https://www.trybilly.tech","https://billbug.pages.dev").replace("hello@trybilly.tech","").replace('SITE_NAME = "billy"','SITE_NAME = "BillBug"'))
     write("apps/web/app/page.tsx",'import InvoiceEditor from "@/components/invoice/invoice-editor";\nexport default function Home(){return <InvoiceEditor/>}\n')
     write("apps/web/app/layout.tsx",'''import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
-export const metadata: Metadata = {title:"Invox — Private Invoice Studio",description:"Free browser-first invoice editor. No signup, no watermark."};
+export const metadata: Metadata = {title:"BillBug — Private Invoice Studio",description:"Free browser-first invoice editor. No signup, no watermark."};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en" className="h-full antialiased"><body className="min-h-full flex flex-col"><ToastProvider>{children}</ToastProvider></body></html>}
 ''')
     css="""
-@font-face{font-family:InvoxSans;src:url('/fonts/SourceSans3-400.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:InvoxSans;src:url('/fonts/SourceSans3-700.ttf') format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:InvoxInter;src:url('/fonts/Inter-400.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:InvoxInter;src:url('/fonts/Inter-700.ttf') format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:InvoxSerif;src:url('/fonts/InstrumentSerif-400.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:InvoxOutfit;src:url('/fonts/Outfit-400.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:InvoxMontserrat;src:url('/fonts/Montserrat-400.ttf') format('truetype');font-weight:400;font-display:swap}
-:root{--font-sans:InvoxSans,Arial,sans-serif;--font-geist:InvoxInter,Arial,sans-serif;--font-inter:InvoxInter,Arial,sans-serif;--font-serif:InvoxSerif,Georgia,serif;--font-montserrat:InvoxMontserrat,Arial,sans-serif;--font-outfit:InvoxOutfit,Arial,sans-serif;--font-dm-sans:InvoxInter,Arial,sans-serif;--font-mono:ui-monospace,monospace}
+@font-face{font-family:BillBugSans;src:url('/fonts/SourceSans3-400.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:BillBugSans;src:url('/fonts/SourceSans3-700.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:BillBugInter;src:url('/fonts/Inter-400.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:BillBugInter;src:url('/fonts/Inter-700.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:BillBugSerif;src:url('/fonts/InstrumentSerif-400.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:BillBugOutfit;src:url('/fonts/Outfit-400.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:BillBugMontserrat;src:url('/fonts/Montserrat-400.ttf') format('truetype');font-weight:400;font-display:swap}
+:root{--font-sans:BillBugSans,Arial,sans-serif;--font-geist:BillBugInter,Arial,sans-serif;--font-inter:BillBugInter,Arial,sans-serif;--font-serif:BillBugSerif,Georgia,serif;--font-montserrat:BillBugMontserrat,Arial,sans-serif;--font-outfit:BillBugOutfit,Arial,sans-serif;--font-dm-sans:BillBugInter,Arial,sans-serif;--font-mono:ui-monospace,monospace}
 """
     patch("apps/web/app/globals.css",lambda s:s+"\n"+css)
     write("apps/web/app/icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#175cd3"/><path d="M19 11h26v42l-5-4-8 4-8-4-5 4z" fill="white"/><path d="M25 24h14M25 31h14M25 38h9" stroke="#175cd3" stroke-width="3" stroke-linecap="round"/></svg>')
     # Prevent untrusted imported image URLs from requesting external servers.
     patch("packages/invoice-core/src/normalize.ts",lambda s:s.replace('typeof raw.logoUrl === "string"','typeof raw.logoUrl === "string" && /^data:image\\/(png|jpeg|webp);base64,/.test(raw.logoUrl)').replace('typeof raw.stampUrl === "string"','typeof raw.stampUrl === "string" && /^data:image\\/(png|jpeg|webp);base64,/.test(raw.stampUrl)'))
-    patch("apps/web/components/invoice/invoice-context.tsx",lambda s:s.replace("  nextInvoiceNumber,","  nextInvoiceNumber,\n  normalizeInvoiceData,").replace("saved = JSON.parse(raw) as InvoiceData","saved = normalizeInvoiceData(JSON.parse(raw), createDefaultInvoice())").replace('"billy_invoice_data"','"invox_invoice_data_v1"'))
+    patch("apps/web/components/invoice/invoice-context.tsx",lambda s:s.replace("  nextInvoiceNumber,","  nextInvoiceNumber,\n  normalizeInvoiceData,").replace("saved = JSON.parse(raw) as InvoiceData","saved = normalizeInvoiceData(JSON.parse(raw), createDefaultInvoice())").replace('"billy_invoice_data"','"billbug_invoice_data_v1"'))
     def localpdf(s):
         start=s.index("  if (!url || url.startsWith")
         end=s.index("\n}",start)
@@ -149,13 +149,13 @@ import { createBlankInvoice, normalizeInvoiceData, validateGstin, checkGstInvoic
 import { useInvoiceState, useInvoiceDispatch } from "./invoice-context"
 import { useToast } from "@/components/ui/toast"
 type Saved = { id: string; savedAt: string; data: InvoiceData }
-async function db(){return await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("invox-documents",1);r.onupgradeneeded=()=>r.result.createObjectStore("documents",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function db(){return await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("billbug-documents",1);r.onupgradeneeded=()=>r.result.createObjectStore("documents",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function access<T>(mode:IDBTransactionMode,op:(s:IDBObjectStore)=>IDBRequest<T>):Promise<T>{const d=await db();try{return await new Promise<T>((resolve,reject)=>{const tx=d.transaction("documents",mode);const request=op(tx.objectStore("documents"));tx.oncomplete=()=>resolve(request.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{d.close()}}
 export function DocumentTools(){
   const state=useInvoiceState(),dispatch=useInvoiceDispatch(),{toast}=useToast()
   const [open,setOpen]=React.useState(false),[saved,setSaved]=React.useState<Saved[]>([]),[query,setQuery]=React.useState("")
   const refresh=async()=>{try{setSaved((await access("readonly",s=>s.getAll()) as Saved[]).sort((a,b)=>b.savedAt.localeCompare(a.savedAt)))}catch{toast("Local storage is unavailable","error")}}
-  function download(){const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,invoice:state},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="invox-invoice.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function download(){const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,invoice:state},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="billbug-invoice.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   const gst=validateGstin(state.gstin),numberError=checkGstInvoiceNumber(state.invoiceNumber)
   return <><button type="button" className="ed-btn ed-btn--secondary" onClick={()=>{setOpen(true);void refresh()}}>Documents</button>{open&&<div role="dialog" aria-modal="true" aria-label="Local documents" className="fixed inset-0 z-[100] grid place-items-center bg-black/35 p-4"><div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-xl bg-white p-5 text-slate-900 shadow-xl">
     <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Your invoice library</h2><button className="ed-btn ed-btn--secondary" onClick={()=>setOpen(false)}>Close</button></div>
@@ -170,7 +170,7 @@ export function DocumentTools(){
     patch("apps/web/components/invoice/toolbar.tsx",lambda s:s.replace('import { Brand }','import { DocumentTools } from "./document-tools"\nimport { Brand }').replace('<span className="ed-divider" aria-hidden />','<DocumentTools />\n        <span className="ed-divider" aria-hidden />'))
     # Search the large preset catalog rather than scrolling through all entries.
     patch("apps/web/components/invoice/inspector-panel.tsx",lambda s:s.replace('const [unlockOpen, setUnlockOpen] = React.useState(false)','const [unlockOpen, setUnlockOpen] = React.useState(false)\n  const [query, setQuery] = React.useState("")').replace('<div className="grid grid-cols-2 gap-2">\n      {TEMPLATES.map((template) => {','<div className="grid grid-cols-2 gap-2">\n      <input className="col-span-2 min-w-0 rounded border p-2 text-xs" placeholder="Search templates" aria-label="Search templates" value={query} onChange={e=>setQuery(e.target.value)} />\n      {TEMPLATES.filter(t => (t.name+" "+t.description).toLowerCase().includes(query.toLowerCase())).map((template) => {'))
-    write("README.md","""# Invox
+    write("README.md","""# BillBug
 Browser-first invoice studio, built on Billy. No server or mandatory signup.
 
 ## Build

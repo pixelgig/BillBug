@@ -1,10 +1,10 @@
 import { GITHUB_URL } from "@/lib/links"
 
-/** The canonical host: the apex redirects to www. */
-export const SITE_URL = "https://invox.pages.dev"
-export const SITE_NAME = "Invox"
+/** The production Pages origin. */
+export const SITE_URL = "https://billbug.pages.dev"
+export const SITE_NAME = "BillBug"
 export const SITE_DESCRIPTION =
-  "billy is a free, open-source invoice editor. Click any line on the invoice and type, then download a print-ready PDF. No account, no watermark."
+  "BillBug is a free, open-source invoice editor. Click any line on the invoice and type, then download a print-ready PDF. No account, no watermark."
 export const CONTACT_EMAIL = ""
 
 /** Schema.org data for the landing page. The FAQ comes from the same list the page renders. */

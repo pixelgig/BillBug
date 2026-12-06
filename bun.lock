@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "invox",
+      "name": "billbug",
       "devDependencies": {
         "turbo": "^2.5.9",
       },
