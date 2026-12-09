@@ -56,7 +56,7 @@ export function DraftDialog({ onClose, onImport, onBackup }: DraftDialogProps) {
             Import replaces the current draft. Undo restores it during this session.
           </Dialog.Description>
           <a
-            href="https://github.com/pixelgig/BillBug/blob/main/docs/MCP.md"
+            href="/mcp/"
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-block text-sm text-[#0067B8] underline"

@@ -37,6 +37,12 @@ test("remote MCP creates and edits revisions and returns downloadable PDF and ba
     return { status: response.status, result: await response.json() }
   }
 
+  const guide = await fetch(new Request(`${origin}/mcp/`, { headers: { Accept: "text/html" } }))
+  expect(await guide.text()).toBe("assets")
+  expect(guide.headers.get("vary")).toContain("Accept")
+  const eventStream = await fetch(new Request(`${origin}/mcp/`, { headers: { Accept: "text/event-stream" } }))
+  expect(eventStream.status).toBe(405)
+
   const init = await rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "integration", version: "1" } })
   expect(init.result.result.serverInfo.name).toBe("billbug")
   const tools = await rpc("tools/list")
