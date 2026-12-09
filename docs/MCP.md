@@ -60,4 +60,4 @@ Clients without MCP can still generate a BillBug JSON draft for manual import.
 
 Run `bun install --frozen-lockfile` and `bun run build:pages`. The `apps/web/out` directory includes the static editor, the advanced-mode Pages worker, and `_routes.json`. The worker runs on `/mcp` and `/mcp/*`. The regular editor and the invoice renderer load as static assets.
 
-The Pages project needs the `BILLBUG_MCP` Workers KV namespace for expiring drafts and files and the `BROWSER` Browser Run binding for PDF and PNG rendering. Configure the two bindings on the environment being deployed. Cloudflare Browser Run quotas apply to hosted exports.
+The Pages project needs the `BILLBUG_MCP` Workers KV namespace for expiring drafts and files and the `BROWSER` Browser Run binding for PDF and PNG rendering. Configure the two bindings and enable the `nodejs_compat` flag on the environment being deployed. Cloudflare Browser Run quotas apply to hosted exports.
