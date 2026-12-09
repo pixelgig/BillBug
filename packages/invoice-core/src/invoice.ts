@@ -79,7 +79,8 @@ export function calculateTotals(data: InvoiceData): InvoiceTotals {
     const line=rounded(scaled(item.quantity,3,1e7)*scaled(item.rate,2,1e10),1000n)
     const afterItem=rounded(line*(10000n-percent(item.discountRate??0)),10000n)
     const net=rounded(afterItem*(10000n-percent(data.discountRate)),10000n)
-    const rate=percent(item.gstRate??data.taxRate), cessRate=mode==="standard"?0n:percent(item.cessRate??0)
+    const rate = percent(mode === "standard" ? data.taxRate : item.gstRate ?? data.taxRate)
+    const cessRate = mode === "standard" ? 0n : percent(item.cessRate ?? 0)
     const base=data.taxInclusive?rounded(net*10000n,10000n+rate+cessRate):net
     let tax=rounded(base*rate,10000n), lineCess=rounded(base*cessRate,10000n)
     if(data.taxInclusive){

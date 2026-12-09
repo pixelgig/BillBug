@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { createBlankInvoice } from "./defaults"
 import { calculateTotals } from "./invoice"
 import type { InvoiceData } from "./types"
 
@@ -59,4 +60,11 @@ describe("calculateTotals", () => {
     const t = calculateTotals({ ...base, lineItems: [] })
     expect(t.total).toBe(0)
   })
+})
+
+test("single tax ignores item GST overrides retained after switching modes", () => {
+  const invoice = createBlankInvoice()
+  invoice.taxRate = 5
+  invoice.lineItems = [{ id: "item-1", description: "Example", hsnCode: "", quantity: 1, rate: 100, gstRate: 18 }]
+  expect(calculateTotals(invoice)).toMatchObject({ taxAmount: 5, total: 105 })
 })

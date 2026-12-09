@@ -49,6 +49,7 @@ export function useEditorCommands({
   onExport,
   onPrint,
   onNew,
+  onOpenDrafts,
   templatesOpen,
   onToggleTemplates,
   setupOpen,
@@ -60,6 +61,7 @@ export function useEditorCommands({
   onExport: () => void
   onPrint: () => void
   onNew: () => void
+  onOpenDrafts: () => void
   templatesOpen: boolean
   onToggleTemplates: () => void
   setupOpen: boolean
@@ -88,6 +90,7 @@ export function useEditorCommands({
           focusLastLineItem()
         },
       },
+      { id: "drafts", group: "Invoice", label: "AI / Drafts", keywords: "mcp import JSON save backup", icon: <FileDownIcon size={15} />, run: onOpenDrafts },
       { id: "download", group: "Invoice", label: "Download PDF", keywords: "export save", icon: <FileDownIcon size={15} />, run: onExport },
       { id: "print", group: "Invoice", label: "Print invoice", keywords: "paper A4 Letter save as PDF", shortcut: [mod, "P"], run: onPrint },
       {
@@ -191,6 +194,7 @@ export function useEditorCommands({
     onExport,
     onPrint,
     onNew,
+    onOpenDrafts,
     templatesOpen,
     onToggleTemplates,
     setupOpen,

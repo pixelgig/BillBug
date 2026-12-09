@@ -1,1 +1,3 @@
-export default { capture: (...args: unknown[]) => { void args } };
+const analytics = { capture: (...args: unknown[]) => { void args } }
+
+export default analytics
