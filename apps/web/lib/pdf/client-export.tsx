@@ -16,7 +16,7 @@ import { createRoot } from "react-dom/client"
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { InvoiceStateProvider } from "@/components/invoice/invoice-context"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
-import { getTemplateStyles } from "@billy/invoice-core"
+import { getTemplateStyles, normalizeInvoiceImage } from "@billy/invoice-core"
 import type { InvoiceData } from "@billy/invoice-core"
 
 // A4 at 96dpi in CSS pixels, and the on-screen gap between stacked sheets.
@@ -42,40 +42,12 @@ function nextFrame() {
   )
 }
 
-function blobToDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(new Error("Failed to read image"))
-    reader.readAsDataURL(blob)
-  })
-}
-
-/**
- * Inline a (possibly remote) image URL as a data URL. Logos/stamps are stored
- * as Supabase public URLs for signed-in users; if we hand those straight to the
- * rasteriser the cross-origin fetch inside the SVG can taint the canvas or drop
- * the image, so we fetch and embed them up front. Already-inline data URLs and
- * fetch failures are passed through untouched.
- */
-async function inlineImage(url: string | null): Promise<string | null> {
-  return url && /^data:image\/(png|jpeg|webp);base64,/.test(url) ? url : null
-}
-
-async function inlineInvoiceImages(data: InvoiceData): Promise<InvoiceData> {
-  const [logoUrl, stampUrl] = await Promise.all([
-    inlineImage(data.logoUrl),
-    inlineImage(data.stampUrl),
-  ])
-  return { ...data, logoUrl, stampUrl }
-}
-
 /** Wait until every <img> in the subtree has finished decoding. */
 async function waitForImages(root: HTMLElement) {
   const images = Array.from(root.querySelectorAll("img"))
   await Promise.all(
     images.map((img) => {
-      if (img.complete && img.naturalWidth > 0) return Promise.resolve()
+      if (img.complete) return Promise.resolve()
       return new Promise<void>((resolve) => {
         img.addEventListener("load", () => resolve(), { once: true })
         img.addEventListener("error", () => resolve(), { once: true })
@@ -148,7 +120,11 @@ async function renderInvoiceToPdf(data: InvoiceData) {
   const htmlToImage = await import("html-to-image")
   const { jsPDF } = await import("jspdf")
 
-  const inlined = await inlineInvoiceImages(data)
+  const inlined = {
+    ...data,
+    logoUrl: normalizeInvoiceImage(data.logoUrl),
+    stampUrl: normalizeInvoiceImage(data.stampUrl),
+  }
 
   // Off-screen host: positioned far off-canvas, at true A4 width with no
   // transform, so the capture is 1:1 with the on-screen (but unscaled) layout.

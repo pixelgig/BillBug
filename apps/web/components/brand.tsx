@@ -1,7 +1,8 @@
+import Image from "next/image"
 import Link from "next/link"
 
 export function BrandMark({ size = 24, className }: { size?: number; className?: string }) {
-  return <img src="/brand/mark.svg" width={size} height={size} alt="" className={className} />
+  return <Image src="/brand/mark.svg" width={size} height={size} alt="" className={className} />
 }
 
 export function Brand({ href = "/", size = "md", className }: {

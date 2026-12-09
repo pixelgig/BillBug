@@ -1,10 +1,14 @@
 'use client'
 
+// The same local data URL is rendered in the editor and captured for PDF export.
+/* eslint-disable @next/next/no-img-element */
+
 import * as React from "react"
 import posthog from "@/lib/no-analytics"
 
 import { useReadOnly } from "@/components/invoice/render-mode"
 import { MorphingSquare } from "@/components/ui/morphing-square"
+import { INVOICE_IMAGE_TYPES } from "@billy/invoice-core"
 import { uploadInvoiceAsset } from "@/lib/storage"
 import { ShieldCheckIcon } from "@/components/icons/rune"
 
@@ -46,7 +50,7 @@ export function StampUpload({ stampUrl, onChange }: StampUploadProps) {
     setError(null)
     setUploading(true)
     try {
-      const url = await uploadInvoiceAsset(file, "stamp")
+      const url = await uploadInvoiceAsset(file)
       onChange(url)
       posthog.capture("stamp_uploaded")
     } catch (err) {
@@ -101,7 +105,7 @@ export function StampUpload({ stampUrl, onChange }: StampUploadProps) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={INVOICE_IMAGE_TYPES.join(",")}
         className="hidden"
         onChange={handleFileChange}
       />

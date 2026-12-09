@@ -24,6 +24,8 @@ jobs:
           bun-version: '1.3.14'
       - run: bun install --frozen-lockfile
       - run: bun run test
+      - run: bun run check:mcp
+      - run: bun run lint
       - run: bun run build
       - run: |
           test -f apps/web/out/index.html

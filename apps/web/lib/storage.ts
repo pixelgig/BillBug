@@ -1,3 +1,5 @@
+import { isInvoiceImageType } from "@billy/invoice-core"
+
 const MAX_BYTES = 2 * 1024 * 1024 // 2MB
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -13,16 +15,13 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 /**
- * Billy is fully client-side. Logo/stamp images are embedded inline as base64
+ * BillBug is fully client-side. Logo/stamp images are embedded inline as base64
  * data URLs and live only inside the invoice (and the browser's localStorage
  * draft) — nothing is uploaded to any server.
  */
-export async function uploadInvoiceAsset(
-  file: File,
-  _kind: "logo" | "stamp",
-): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Please choose an image file.")
+export async function uploadInvoiceAsset(file: File): Promise<string> {
+  if (!isInvoiceImageType(file.type)) {
+    throw new Error("Choose a PNG, JPEG, or WebP image.")
   }
   if (file.size > MAX_BYTES) {
     throw new Error("Image is too large (max 2MB).")

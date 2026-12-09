@@ -6,9 +6,11 @@ import { flushSync } from "react-dom"
 import { InvoiceCanvas } from "@/components/invoice/invoice-canvas"
 import {
   InvoiceProvider,
+  useDraftSaveError,
   useInvoiceDispatch,
   useInvoiceState,
 } from "@/components/invoice/invoice-context"
+import { DraftDialog } from "@/components/invoice/draft-dialog"
 import { CommandPalette } from "@/components/invoice/command-palette"
 import { useModKey, usePersistedFlag } from "@/components/invoice/editor-ui"
 import { InspectorDrawer, SetupRail, TemplateRail } from "@/components/invoice/inspector-panel"
@@ -19,7 +21,7 @@ import { Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
-import { getTemplate } from "@billy/invoice-core"
+import { createDraftDocument, getTemplate, type InvoiceData } from "@billy/invoice-core"
 
 function isEditableTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
@@ -28,12 +30,14 @@ function isEditableTarget(target: EventTarget | null) {
 
 function EditorWorkspace() {
   const state = useInvoiceState()
+  const saveError = useDraftSaveError()
   const dispatch = useInvoiceDispatch()
   const { toast } = useToast()
   const template = React.useMemo(() => getTemplate(state.templateId), [state.templateId])
 
   const [mode, setMode] = React.useState<EditorMode>("edit")
   const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [draftsOpen, setDraftsOpen] = React.useState(false)
   // Two rails, each remembered per browser. Templates starts closed: you pick
   // one once, while setup is worked on throughout.
   const [templatesOpen, setTemplatesOpen] = usePersistedFlag("billy_editor_rail_templates", false)
@@ -96,6 +100,26 @@ function EditorWorkspace() {
     toast("Started a new invoice. Your business details were kept.", "info")
   }, [dispatch, toast])
 
+  const openDrafts = React.useCallback(() => setDraftsOpen(true), [])
+
+  function importDraft(invoice: InvoiceData) {
+    dispatch({ type: "LOAD_STATE", payload: invoice })
+    setMode("edit")
+    setDraftsOpen(false)
+    toast("Draft imported")
+  }
+
+  function downloadBackup() {
+    const draft = createDraftDocument(stateRef.current)
+    const blob = new Blob([JSON.stringify(draft, null, 2)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "invoice.billbug.json"
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const closeConfirm = React.useCallback(() => setConfirmNew(false), [])
   const closeSettings = React.useCallback(() => setSettingsOpen(false), [])
 
@@ -110,6 +134,7 @@ function EditorWorkspace() {
     onExport: () => void handleExport(),
     onPrint: handlePrint,
     onNew: openNewConfirm,
+    onOpenDrafts: openDrafts,
     templatesOpen,
     onToggleTemplates: () => setTemplatesOpen(!templatesOpen),
     setupOpen,
@@ -118,7 +143,7 @@ function EditorWorkspace() {
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+      if (draftsOpen || !(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
 
       // ⌘K works everywhere, even mid-edit, so it's always one chord away.
@@ -145,7 +170,7 @@ function EditorWorkspace() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [dispatch])
+  }, [dispatch, draftsOpen])
 
   return (
     <div
@@ -176,8 +201,18 @@ function EditorWorkspace() {
         onExport={() => void handleExport()}
         onPrint={handlePrint}
         onOpenCommands={() => setPaletteOpen(true)}
+        onOpenDrafts={openDrafts}
         exporting={exporting}
       />
+
+      {saveError && (
+        <div role="alert" className="ed-chrome flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+          <span>Browser autosave failed. Download a backup before leaving.</span>
+          <button type="button" className="shrink-0 font-semibold underline" onClick={downloadBackup}>
+            Download backup
+          </button>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1">
         <TemplateRail collapsed={!templatesOpen} onToggle={(next) => setTemplatesOpen(!next)} />
@@ -186,6 +221,10 @@ function EditorWorkspace() {
       </div>
 
       {settingsOpen && <InspectorDrawer onClose={closeSettings} />}
+
+      {draftsOpen && (
+        <DraftDialog onClose={() => setDraftsOpen(false)} onImport={importDraft} onBackup={downloadBackup} />
+      )}
 
       <CommandPalette open={paletteOpen} onClose={closePalette} commands={commands} />
 

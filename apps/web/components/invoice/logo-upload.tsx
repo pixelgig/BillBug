@@ -1,10 +1,14 @@
 'use client'
 
+// The same local data URL is rendered in the editor and captured for PDF export.
+/* eslint-disable @next/next/no-img-element */
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
 import { MorphingSquare } from "@/components/ui/morphing-square"
 import { useReadOnly } from "@/components/invoice/render-mode"
+import { INVOICE_IMAGE_TYPES } from "@billy/invoice-core"
 import { uploadInvoiceAsset } from "@/lib/storage"
 import posthog from "@/lib/no-analytics"
 import { ImagePlusIcon } from "@/components/icons/rune"
@@ -50,7 +54,7 @@ export function LogoUpload({ logoUrl, onChange, className }: LogoUploadProps) {
     setError(null)
     setUploading(true)
     try {
-      const url = await uploadInvoiceAsset(file, "logo")
+      const url = await uploadInvoiceAsset(file)
       onChange(url)
       posthog.capture("logo_uploaded")
     } catch (err) {
@@ -94,7 +98,7 @@ export function LogoUpload({ logoUrl, onChange, className }: LogoUploadProps) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={INVOICE_IMAGE_TYPES.join(",")}
         className="hidden"
         onChange={handleFileChange}
       />

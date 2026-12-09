@@ -70,8 +70,8 @@ async function fetchCssAndDownload() {
         }
       }
       console.log(`Finished ${item.family}, downloaded ${count} files.`);
-    } catch (err: any) {
-      console.error(`✗ Error processing ${item.family}:`, err.message);
+    } catch (err) {
+      console.error(`✗ Error processing ${item.family}:`, err instanceof Error ? err.message : err);
     }
   }
   

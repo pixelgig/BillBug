@@ -13,7 +13,9 @@
     "build": "turbo build --filter=@billy/web",
     "lint": "turbo lint",
     "start": "turbo start",
-    "test": "bun test packages/invoice-core"
+    "test": "bun test packages/invoice-core && bun run --filter @billbug/mcp test",
+    "mcp": "bun apps/mcp/src/index.ts",
+    "check:mcp": "bun run --filter @billbug/mcp check"
   },
   "devDependencies": {
     "turbo": "^2.5.9"

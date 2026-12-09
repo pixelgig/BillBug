@@ -18,6 +18,7 @@ interface ToolbarProps {
   onExport: () => void
   onPrint: () => void
   onOpenCommands: () => void
+  onOpenDrafts: () => void
   exporting: boolean
 }
 
@@ -29,6 +30,7 @@ export function Toolbar({
   onExport,
   onPrint,
   onOpenCommands,
+  onOpenDrafts,
   exporting,
 }: ToolbarProps) {
   const state = useInvoiceState()
@@ -86,6 +88,16 @@ export function Toolbar({
           <SearchIcon size={15} aria-hidden />
           <span className="ed-btn-label">Commands</span>
           <Kbd>{mod}K</Kbd>
+        </button>
+        <button
+          type="button"
+          id="invoice-drafts-button"
+          onClick={onOpenDrafts}
+          className="ed-btn ed-btn--secondary"
+          title="AI / Drafts"
+          aria-label="AI / Drafts"
+        >
+          AI<span className="hidden xl:inline"> / Drafts</span>
         </button>
         <div className="ed-history" role="group" aria-label="History">
           <button

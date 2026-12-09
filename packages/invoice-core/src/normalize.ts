@@ -1,3 +1,4 @@
+import { normalizeInvoiceImage } from "./invoice-image"
 import type { InvoiceData, InvoiceOptions, LineItem } from "./types"
 
 type Loose = Record<string, unknown>
@@ -60,8 +61,8 @@ export function normalizeInvoiceData(raw: unknown, base: InvoiceData): InvoiceDa
   out.id = typeof raw.id === "string" ? raw.id : undefined
   out.taxInclusive = raw.taxInclusive === true
   out.reverseCharge = raw.reverseCharge === true
-  out.logoUrl = typeof raw.logoUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(raw.logoUrl) ? raw.logoUrl : null
-  out.stampUrl = typeof raw.stampUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(raw.stampUrl) ? raw.stampUrl : null
+  out.logoUrl = normalizeInvoiceImage(raw.logoUrl)
+  out.stampUrl = normalizeInvoiceImage(raw.stampUrl)
 
   if (isObject(raw.options)) {
     for (const key of Object.keys(base.options) as (keyof InvoiceOptions)[]) {

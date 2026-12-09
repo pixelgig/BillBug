@@ -168,6 +168,12 @@ interface InvoiceHistory {
   canRedo: boolean
 }
 
+const DraftSaveErrorContext = React.createContext(false)
+
+export function useDraftSaveError() {
+  return React.useContext(DraftSaveErrorContext)
+}
+
 const InvoiceHistoryContext = React.createContext<InvoiceHistory>({ canUndo: false, canRedo: false })
 
 /** Whether undo/redo are available. Dispatch `{ type: "UNDO" | "REDO" }` to use them. */
@@ -189,6 +195,7 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
 
   const loadedRef = React.useRef(false)
   const [loaded, setLoaded] = React.useState(false)
+  const [saveError, setSaveError] = React.useState(false)
 
   React.useEffect(() => {
     if (loadedRef.current) return
@@ -220,7 +227,9 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
     if (!loaded) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      queueMicrotask(() => setSaveError(false))
     } catch (error) {
+      queueMicrotask(() => setSaveError(true))
       console.error("Failed to save the local draft:", error)
     }
   }, [loaded, state])
@@ -228,7 +237,9 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
   return (
     <InvoiceStateContext.Provider value={state}>
       <InvoiceDispatchContext.Provider value={dispatch}>
-        <InvoiceHistoryContext.Provider value={historyValue}>{children}</InvoiceHistoryContext.Provider>
+        <InvoiceHistoryContext.Provider value={historyValue}>
+          <DraftSaveErrorContext.Provider value={saveError}>{children}</DraftSaveErrorContext.Provider>
+        </InvoiceHistoryContext.Provider>
       </InvoiceDispatchContext.Provider>
     </InvoiceStateContext.Provider>
   )
