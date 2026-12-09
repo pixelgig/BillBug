@@ -85,11 +85,11 @@ export async function handlePagesRequest(request: Request, env: Env, render = re
     })
   }
 
-  if (request.method === "GET" && request.headers.get("accept")?.includes("text/html")) {
-    return new Response(
-      '<!doctype html><title>BillBug MCP</title><h1>BillBug MCP</h1><p>Add this URL to a client that supports remote MCP over Streamable HTTP.</p><p><a href="https://github.com/pixelgig/BillBug/blob/main/docs/MCP.md">Connection guide</a></p>',
-      { headers: { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" } },
-    )
+  if ((request.method === "GET" || request.method === "HEAD") && request.headers.get("accept")?.includes("text/html")) {
+    const guide = await env.ASSETS.fetch(request)
+    const headers = new Headers(guide.headers)
+    headers.append("Vary", "Accept")
+    return new Response(guide.body, { status: guide.status, headers })
   }
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: "POST" } })
