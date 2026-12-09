@@ -26,9 +26,11 @@ jobs:
       - run: bun run test
       - run: bun run check:mcp
       - run: bun run lint
-      - run: bun run build
+      - run: bun run build:pages
       - run: |
           test -f apps/web/out/index.html
+          test -f apps/web/out/_worker.js
+          test -f apps/web/out/_routes.json
           test "$(find apps/web/out -type f | wc -l)" -le 20000
           test -z "$(find apps/web/out -type f -size +26214400c -print)"
       - uses: actions/upload-artifact@v4

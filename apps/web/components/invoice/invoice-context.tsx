@@ -5,14 +5,12 @@ import * as React from "react"
 import type { InvoiceData, LineItem } from "@billy/invoice-core"
 import {
   applyProfessionPreset,
-  addDays,
   createBlankInvoice,
+  createDraft,
+  createNextDraft,
   createLineItem,
-  firstInvoiceNumber,
-  nextInvoiceNumber,
   normalizeInvoiceData,
   professionPresets,
-  toDateString,
 } from "@billy/invoice-core"
 
 type InvoiceAction =
@@ -29,16 +27,6 @@ type InvoiceAction =
   | { type: "REDO" }
 
 const STORAGE_KEY = "billbug_invoice_data_v1"
-
-function createDraft(today = new Date()): InvoiceData {
-  const invoiceDate = toDateString(today)
-  return {
-    ...createBlankInvoice(),
-    invoiceNumber: firstInvoiceNumber(today),
-    invoiceDate,
-    dueDate: addDays(invoiceDate, 7),
-  }
-}
 
 const InvoiceStateContext = React.createContext<InvoiceData | null>(null)
 const InvoiceDispatchContext = React.createContext<React.Dispatch<InvoiceAction> | null>(
@@ -97,30 +85,7 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         stampUrl: action.value,
       }
     case "RESET_INVOICE":
-      return {
-        ...createDraft(),
-        invoiceNumber: nextInvoiceNumber(state.invoiceNumber),
-        // Preserve business details and logo on reset
-        businessName: state.businessName,
-        businessTagline: state.businessTagline,
-        businessAddress: state.businessAddress,
-        businessEmail: state.businessEmail,
-        businessPhone: state.businessPhone,
-        logoUrl: state.logoUrl,
-        stampUrl: state.stampUrl,
-        taxRate: state.taxRate,
-        currency: state.currency,
-        taxLabel: state.taxLabel,
-        options: state.options,
-        gstin: state.gstin,
-        bankName: state.bankName,
-        bankAccount: state.bankAccount,
-        bankIfsc: state.bankIfsc,
-        reverseChargeLabel: state.reverseChargeLabel,
-        placeOfSupply: "",
-        taxInclusive: state.taxInclusive,
-        reverseCharge: false,
-      }
+      return createNextDraft(state)
     case "LOAD_STATE":
       return action.payload
     default:

@@ -1,5 +1,5 @@
 import type { InvoiceData, LineItem } from "./types"
-import { firstInvoiceNumber } from "./numbering"
+import { firstInvoiceNumber, nextInvoiceNumber } from "./numbering"
 
 /** A calendar date as the editor stores it: `YYYY-MM-DD`. */
 export function toDateString(date: Date): string {
@@ -127,5 +127,42 @@ export function createLineItem(id: string): LineItem {
     hsnCode: "",
     quantity: 1,
     rate: 0,
+  }
+}
+
+export function createDraft(today = new Date()): InvoiceData {
+  const invoiceDate = toDateString(today)
+  return {
+    ...createBlankInvoice(),
+    invoiceNumber: firstInvoiceNumber(today),
+    invoiceDate,
+    dueDate: addDays(invoiceDate, 7),
+  }
+}
+
+export function createNextDraft(state: InvoiceData, today = new Date()): InvoiceData {
+  return {
+    ...createDraft(today),
+    invoiceNumber: nextInvoiceNumber(state.invoiceNumber, today),
+    // Preserve business details and logo on reset
+    businessName: state.businessName,
+    businessTagline: state.businessTagline,
+    businessAddress: state.businessAddress,
+    businessEmail: state.businessEmail,
+    businessPhone: state.businessPhone,
+    logoUrl: state.logoUrl,
+    stampUrl: state.stampUrl,
+    taxRate: state.taxRate,
+    currency: state.currency,
+    taxLabel: state.taxLabel,
+    options: state.options,
+    gstin: state.gstin,
+    bankName: state.bankName,
+    bankAccount: state.bankAccount,
+    bankIfsc: state.bankIfsc,
+    reverseChargeLabel: state.reverseChargeLabel,
+    placeOfSupply: "",
+    taxInclusive: state.taxInclusive,
+    reverseCharge: false,
   }
 }

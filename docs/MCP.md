@@ -1,38 +1,48 @@
-# Create BillBug invoices with AI
+# Connect BillBug to an AI client
 
-The local BillBug MCP server gives compatible AI clients a `create_invoice` tool. It uses the same calculator as the editor and saves an editable draft. The editor handles preview, printing, and PDF download.
+Use this remote MCP URL in an AI client that supports Streamable HTTP.
 
-## Connect the server
+```text
+https://billbug.pages.dev/mcp/
+```
 
-1. Clone this repository and run `bun install --frozen-lockfile` with Bun 1.3.14.
-2. Add BillBug to the client's MCP settings using the **stdio** transport. The command is the absolute path to your Bun executable. Its single argument is the absolute path to `apps/mcp/src/index.ts` in your checkout. In clients with an `mcpServers` JSON configuration, the entry looks like this.
+Add it once in your client's MCP settings. The client discovers BillBug's tools from the URL. There is no BillBug login or local installation for the hosted server.
 
-   ```json
-   {
-     "mcpServers": {
-       "billbug": {
-         "command": "/absolute/path/to/bun",
-         "args": ["/absolute/path/to/BillBug/apps/mcp/src/index.ts"]
-       }
-     }
-   }
-   ```
+- **ChatGPT**. Where custom MCP apps are available for your workspace, enable developer mode and add the URL as a custom app with no authentication. Select BillBug in the chat where you want to use it.
+- **Gemini CLI**. Run `gemini mcp add --transport http billbug https://billbug.pages.dev/mcp/`. Gemini products that do not expose remote MCP configuration cannot connect directly.
+- **Other clients**. Use the URL and select Streamable HTTP, sometimes listed as HTTP. Some clients require you to approve tool calls.
 
-3. Reload the client and ask it to create a draft. For example, “Use BillBug to create invoice ACME-001 in USD from Example Studio to Example Client for 3 hours of design at $100 per hour, with 5% tax.”
-4. In the [BillBug editor](https://billbug.pages.dev/editor/), select **AI / Drafts**. Open the returned `.billbug.json` file or paste the full draft JSON. Select **Import draft**, review the details, and download the PDF.
+Ask the client to “Use BillBug to create invoice INV-104 for Example Studio and Example Client, with three hours of design at $100 per hour and 5% tax. Then send me the selectable-text PDF.”
 
-Drafts are written to `~/.billbug/drafts` unless you set `BILLBUG_DRAFT_DIR` in the client's server environment. Each tool call writes a new file. The tool returns the path, the draft JSON, and calculated totals. It uses the invoice number you supply. Your AI client's handling of prompt data is governed by that client's settings and provider.
+## Tools
 
-## Use an AI client without local MCP
+| Tool | What it does |
+| --- | --- |
+| `list_invoice_options` | Lists layouts, profession presets, currencies, and GST places of supply. |
+| `create_invoice` | Creates an editable draft and calculates totals. |
+| `get_invoice` | Reads a draft or a previous revision. |
+| `update_invoice` | Changes seller and client details, dates, line items, discounts, tax, GST, bank details, logo, stamp, and layout or visibility options. Supply the full line item list when changing its order or contents. |
+| `start_next_invoice` | Starts a fresh numbered invoice and carries over the seller and tax settings. |
+| `import_invoice` | Restores a BillBug JSON backup. |
+| `check_gstin` | Checks the GSTIN's format and checksum locally. |
+| `export_invoice` | Returns a selectable-text print PDF on A4 or Letter, the editor's raster PDF, or a PNG preview. |
 
-Ask the client to fill in the following JSON structure and paste the result into **AI / Drafts**. The editor recalculates the totals from the numeric fields.
+Use the newest draft ID for subsequent changes. Each edit returns the previous draft ID so you can go back or return to a newer version. Open a draft's backup link to save editable JSON, then import it from **AI / Drafts** in the website if you want to continue there. Hosted tools work with drafts created or imported through MCP. The browser's active draft stays in that browser until you export and import it.
+
+The hosted MCP server processes invoice data on Cloudflare. Drafts, PDFs, and previews expire after 24 hours. Anyone with a draft ID or download link can access that item until it expires. Share the links only with intended recipients. Logo and stamp inputs take PNG, JPEG, or WebP data URLs up to 2 MB each. Your AI client may impose a smaller request or attachment limit. The normal browser editor can still edit and export entirely on your device.
+
+## Local MCP and JSON
+
+For a local stdio client, clone BillBug, run `bun install --frozen-lockfile`, and configure the client to run Bun with the absolute path to `apps/mcp/src/index.ts`. Its local tool creates editable draft JSON. Use `BILLBUG_DRAFT_DIR` to change the default output location of `~/.billbug/drafts`.
+
+Clients without MCP can still generate a BillBug JSON draft for manual import.
 
 ```json
 {
   "format": "billbug-draft",
   "version": 1,
   "invoice": {
-    "invoiceNumber": "ACME-001",
+    "invoiceNumber": "INV-104",
     "invoiceDate": "2026-12-09",
     "dueDate": "2026-12-16",
     "businessName": "Example Studio",
@@ -46,4 +56,8 @@ Ask the client to fill in the following JSON structure and paste the result into
 }
 ```
 
-Select **Download backup** in the same panel to save the current draft before importing another one. Import replaces the active draft. Undo restores the prior draft during the current editing session.
+## Pages deployment
+
+Run `bun install --frozen-lockfile` and `bun run build:pages`. The `apps/web/out` directory includes the static editor, the advanced-mode Pages worker, and `_routes.json`. The worker runs on `/mcp` and `/mcp/*`. The regular editor and the invoice renderer load as static assets.
+
+The Pages project needs the `BILLBUG_MCP` Workers KV namespace for expiring drafts and files and the `BROWSER` Browser Run binding for PDF and PNG rendering. Configure the two bindings on the environment being deployed. Cloudflare Browser Run quotas apply to hosted exports.

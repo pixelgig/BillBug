@@ -8,10 +8,10 @@ The repository already contains the Billy foundation. The historical bootstrap s
 ## Cloudflare Pages Free
 Production editor: [billbug.pages.dev](https://billbug.pages.dev/).
 
-Git repository: pixelgig/BillBug. Production branch main. Framework preset None. Root directory repository root. Build command: bun install && bun run build. Output: apps/web/out. No Functions, Workers, R2 or D1 needed.
+Git repository: pixelgig/BillBug. Production branch main. Framework preset None. Root directory repository root. Build command: `bun install --frozen-lockfile && bun run build:pages`. Output: `apps/web/out`. The editor runs locally in your browser. The hosted MCP endpoint uses a Pages Function with Workers KV and Browser Run.
 
 ## AI invoice creation
-Connect the local BillBug MCP server to an AI client that supports MCP. Ask it to create a draft, then open **AI / Drafts** in the editor to import, edit, or download it. See the [MCP setup guide](docs/MCP.md).
+Connect `https://billbug.pages.dev/mcp/` to an AI client that supports remote MCP. Ask it to create or edit an invoice, show a preview, or export a PDF. Use **AI / Drafts** in the editor to open an editable backup. See the [MCP setup guide](docs/MCP.md).
 
 ## Scope
 The BillBug editor offers original layouts, adapted colour presets, and local GST checks. The editor keeps one active draft in browser storage. Use **AI / Drafts → Download backup** to save a copy you can reopen.

@@ -52,7 +52,7 @@ export function DraftDialog({ onClose, onImport, onBackup }: DraftDialogProps) {
           className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl sm:p-6">
           <Dialog.Title className="text-lg font-semibold">AI / Drafts</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-zinc-600">
-            Open a draft from the BillBug MCP server or restore a backup.
+            Open a draft from an AI client or restore a backup.
             Import replaces the current draft. Undo restores it during this session.
           </Dialog.Description>
           <a

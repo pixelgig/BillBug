@@ -116,7 +116,7 @@ function computePageRects(stackEl: HTMLElement, canvasEl: HTMLElement): PageRect
  * Render `data` off-screen, capture it, and return the finished jsPDF document.
  * Isolated so callers can either save it or hand it elsewhere.
  */
-async function renderInvoiceToPdf(data: InvoiceData) {
+export async function renderInvoiceToPdf(data: InvoiceData) {
   const htmlToImage = await import("html-to-image")
   const { jsPDF } = await import("jspdf")
 
