@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   confirmText?: string
   cancelText?: string
   type?: "default" | "danger"
+  children?: React.ReactNode
 }
 
 /** Modal confirmation styled to root DESIGN.md. Escape and the backdrop cancel. */
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   confirmText = "Confirm",
   cancelText = "Cancel",
   type = "default",
+  children,
 }: ConfirmDialogProps) {
   const confirmRef = React.useRef<HTMLButtonElement>(null)
   const titleId = React.useId()
@@ -67,6 +69,7 @@ export function ConfirmDialog({
         <p id={descriptionId} className="mt-1.5 text-sm leading-5">
           {description}
         </p>
+        {children}
 
         <div className="mt-6 flex items-center justify-end gap-2">
           <button

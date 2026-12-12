@@ -9,6 +9,7 @@ import { INVOICE_IMAGE_TYPES } from "@billy/invoice-core"
 import { XIcon } from "@/components/icons/rune"
 import { useReadOnly } from "@/components/invoice/render-mode"
 import { uploadInvoiceAsset } from "@/lib/storage"
+import { rememberCompanyStamp } from "@/lib/invoice-library"
 
 const WIDTH = 840
 const HEIGHT = 280
@@ -55,6 +56,7 @@ function SignaturePicker({ onSign }: { onSign: (dataUrl: string) => void }) {
   const [style, setStyle] = useState(STYLES[0].family)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [reuseStamp, setReuseStamp] = useState(false)
   const nameId = useId()
   const fileId = useId()
 
@@ -91,7 +93,7 @@ function SignaturePicker({ onSign }: { onSign: (dataUrl: string) => void }) {
     if (stroke.current?.id === event.pointerId) stroke.current = null
   }
 
-  async function save(makeSignature: () => string | Promise<string>) {
+  async function save(makeSignature: () => string | Promise<string>, reuse = false) {
     if (operation.current) return
     const pending = new AbortController()
     operation.current = pending
@@ -99,7 +101,10 @@ function SignaturePicker({ onSign }: { onSign: (dataUrl: string) => void }) {
     setError("")
     try {
       const url = await makeSignature()
-      if (!pending.signal.aborted) onSign(url)
+      if (!pending.signal.aborted) {
+        if (reuse) rememberCompanyStamp(url)
+        onSign(url)
+      }
     } catch (cause) {
       if (!pending.signal.aborted) {
         setError(cause instanceof Error ? cause.message : "The signature could not be saved.")
@@ -181,11 +186,15 @@ function SignaturePicker({ onSign }: { onSign: (dataUrl: string) => void }) {
       </Tabs.Content>
       <Tabs.Content value="upload" className="signature-panel">
         <p>Choose a PNG, JPEG, or WebP of your signature or stamp, up to 2 MB.</p>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={reuseStamp} disabled={busy} onChange={event => setReuseStamp(event.target.checked)} />
+          Save as reusable company stamp
+        </label>
         <label className="signature-file-label" htmlFor={fileId}>Signature or stamp image</label>
         <input id={fileId} type="file" accept={INVOICE_IMAGE_TYPES.join(",")} disabled={busy} onChange={event => {
           const file = event.currentTarget.files?.[0]
           event.currentTarget.value = ""
-          if (file) void save(() => uploadInvoiceAsset(file))
+          if (file) void save(() => uploadInvoiceAsset(file), reuseStamp)
         }} />
       </Tabs.Content>
       {error && <p className="signature-error" role="alert">{error}</p>}

@@ -137,10 +137,13 @@ function PaymentTerms() {
 }
 
 /** Everything that isn't the template gallery: totals, terms, options. */
-function SetupSections() {
+function SetupSections({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   return (
     <>
       <Summary />
+      <section className="ed-section">
+        <button type="button" className="ed-btn ed-btn--secondary" onClick={onOpenLibrary}>Invoice library</button>
+      </section>
       <PaymentTerms />
       <CurrencyField />
       <ProfessionPreset />
@@ -160,7 +163,7 @@ function SetupSections() {
  * One rail. Collapsed it becomes a slim strip on the same edge rather than
  * disappearing, so the way back in stays where the rail was.
  */
-export function InspectorDrawer({ onClose }: { onClose: () => void }) {
+export function InspectorDrawer({ onClose, onOpenLibrary }: { onClose: () => void; onOpenLibrary: () => void }) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose()
@@ -188,7 +191,7 @@ export function InspectorDrawer({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="ed-inspector-scroll">
-          <SetupSections />
+          <SetupSections onOpenLibrary={onOpenLibrary} />
         </div>
       </aside>
     </>

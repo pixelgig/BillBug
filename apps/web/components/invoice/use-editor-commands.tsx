@@ -52,6 +52,7 @@ export function useEditorCommands({
   onOpenDrafts,
   onOpenDesigns,
   onOpenSettings,
+  onOpenLibrary,
 }: {
   mod: string
   mode: EditorMode
@@ -62,6 +63,7 @@ export function useEditorCommands({
   onOpenDrafts: () => void
   onOpenDesigns: () => void
   onOpenSettings: () => void
+  onOpenLibrary: () => void
 }): Command[] {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
@@ -87,6 +89,7 @@ export function useEditorCommands({
         },
       },
       { id: "drafts", group: "Invoice", label: "AI / Drafts", keywords: "mcp import JSON save backup", icon: <FileDownIcon size={15} />, run: onOpenDrafts },
+      { id: "library", group: "Invoice", label: "Invoice library", keywords: "saved customers products items company stamp", icon: <ReceiptIcon size={15} />, run: onOpenLibrary },
       { id: "download", group: "Invoice", label: "Download PDF", keywords: "export save", icon: <FileDownIcon size={15} />, run: onExport },
       { id: "print", group: "Invoice", label: "Print invoice", keywords: "paper A4 Letter save as PDF", shortcut: [mod, "P"], run: onPrint },
       {
@@ -191,5 +194,6 @@ export function useEditorCommands({
     onOpenDrafts,
     onOpenDesigns,
     onOpenSettings,
+    onOpenLibrary,
   ])
 }

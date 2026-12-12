@@ -25,6 +25,7 @@ export function ClientSection({ breakable = true, includeShipping = true }: { br
               dispatch({ type: "UPDATE_FIELD", field: "clientName", value })
             }
             placeholder="Client name"
+            ariaLabel="Customer name"
             className="client-name text-base font-semibold text-[var(--invoice-ink)]"
           />
         </div>
@@ -35,6 +36,7 @@ export function ClientSection({ breakable = true, includeShipping = true }: { br
               dispatch({ type: "UPDATE_FIELD", field: "clientAddress", value })
             }
             placeholder="Client address"
+            ariaLabel="Customer address"
             multiline
             rows={3}
             className="text-sm text-[var(--invoice-muted)]"
@@ -52,7 +54,7 @@ export function ClientSection({ breakable = true, includeShipping = true }: { br
           />
         </div>
         {taxMode(state)!=="standard" && <>
-          <div><span className="text-xs">Recipient GSTIN: </span><EditableText value={state.clientGstin??""} onCommit={value=>dispatch({type:"UPDATE_FIELD",field:"clientGstin",value})} placeholder="GSTIN (if registered)" className="text-sm"/></div>
+          <div><span className="text-xs">Recipient GSTIN: </span><EditableText value={state.clientGstin??""} onCommit={value=>dispatch({type:"UPDATE_FIELD",field:"clientGstin",value})} placeholder="GSTIN (if registered)" ariaLabel="Customer GSTIN" className="text-sm"/></div>
           <div className="text-sm">Place of supply: {stateLabel(state.placeOfSupply ?? "") || (blankForm ? "" : "Not selected")}</div>
         </>}
         {includeShipping && <ShipToSection breakable={false} />}
