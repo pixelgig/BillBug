@@ -1,6 +1,8 @@
 import type { InvoiceData, LineItem } from "./types"
 import { firstInvoiceNumber, nextInvoiceNumber } from "./numbering"
 
+const DEFAULT_TEMPLATE_ID = "gst-ledger"
+
 /** A calendar date as the editor stores it: `YYYY-MM-DD`. */
 export function toDateString(date: Date): string {
   return date.toISOString().slice(0, 10)
@@ -54,7 +56,7 @@ export function createDefaultInvoice(today: Date = new Date()): InvoiceData {
     taxLabel: "GST",
     discountRate: 0,
     currency: "INR",
-    templateId: "clean",
+    templateId: DEFAULT_TEMPLATE_ID,
     stampUrl: null,
     notes: "Thank you for your business. Please reach out if you have any questions.",
     paymentTerms: "Payment due within 7 days via bank transfer or card.",
@@ -98,7 +100,7 @@ export function createBlankInvoice(): InvoiceData {
     taxLabel: "Tax",
     discountRate: 0,
     currency: "INR",
-    templateId: "clean",
+    templateId: DEFAULT_TEMPLATE_ID,
     stampUrl: null,
     notes: "",
     paymentTerms: "",
@@ -173,7 +175,7 @@ export function createNextDraft(state: InvoiceData, today = new Date()): Invoice
     taxRate: state.taxRate,
     currency: state.currency,
     taxLabel: state.taxLabel,
-    options: state.options,
+    options: { ...state.options, showReverseCharge: false },
     gstin: state.gstin,
     bankName: state.bankName,
     bankAccount: state.bankAccount,

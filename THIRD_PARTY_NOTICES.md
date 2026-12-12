@@ -9,6 +9,7 @@ and keep their own terms, which take precedence over `LICENSE` for them.
 | --- | --- | --- |
 | `apps/web/components/icons/rune.tsx` | [Nexvyn/runeicons](https://github.com/Nexvyn/runeicons) | Apache-2.0 (`LICENSE-RUNE`) |
 | `apps/web/components/motion/`, `apps/web/lib/ease.ts` | [beUI](https://github.com/starc007/ui-components) by Saurabh Chauhan, restyled | MIT (`components/motion/LICENSE`) |
+| Signature fonts | [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat), [Dancing Script](https://github.com/google/fonts/tree/main/ofl/dancingscript), [Pacifico](https://github.com/google/fonts/tree/main/ofl/pacifico) | SIL Open Font License 1.1 (`licenses/*-OFL.txt`) |
 
 ## Agent skills (development tooling, not shipped)
 

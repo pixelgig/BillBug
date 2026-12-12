@@ -35,7 +35,7 @@ export function LineItemsTable({ numbered = false }: { numbered?: boolean }) {
         <span>Description</span>
         {showHSN && <span>HSN/SAC</span>}
         <span className="text-right">Qty</span>
-        {numbered && <span>Unit</span>}
+        {numbered && <span className="whitespace-nowrap">Unit</span>}
         <span className="text-right">Rate</span>
         <span className="text-right">Amount</span>
       </div>

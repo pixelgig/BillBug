@@ -20,7 +20,7 @@ export const professionPresets = {
     showCGST: false,
     showSGST: false,
     showIGST: true,
-    showReverseCharge: true,
+    showReverseCharge: false,
     showPONumber: false,
     showDigitalStamp: true,
     taxLabel: "GST",
