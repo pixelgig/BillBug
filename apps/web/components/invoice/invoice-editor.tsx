@@ -49,6 +49,7 @@ function EditorWorkspace() {
   const [companyStamp, setCompanyStamp] = React.useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = React.useState(false)
   const [review, setReview] = React.useState<{ kind: OutputKind; issues: InvoiceIssue[] } | null>(null)
+  const [reviewTarget, setReviewTarget] = React.useState<InvoiceIssue | null>(null)
   const [exporting, setExporting] = React.useState(false)
   const [printing, setPrinting] = React.useState(false)
 
@@ -117,16 +118,19 @@ function EditorWorkspace() {
   function jumpToIssue(issue: InvoiceIssue) {
     setMode("edit")
     if (issue.settings) setSettingsOpen(true)
-    requestAnimationFrame(() => {
-      const scope = issue.settings
-        ? document.querySelector('[aria-label="Invoice settings"]')
-        : document.getElementById(invoiceCanvasId)
-      const row = issue.lineIndex === undefined ? scope : scope?.querySelectorAll(".line-item-row")[issue.lineIndex]
-      const field = row?.querySelector<HTMLElement>(issue.target)
-      field?.scrollIntoView({ block: "center", inline: "nearest" })
-      field?.focus({ preventScroll: true })
-    })
+    setReviewTarget(issue)
   }
+
+  React.useLayoutEffect(() => {
+    if (!reviewTarget) return
+    const scope = reviewTarget.settings
+      ? document.querySelector('[aria-label="Invoice settings"]')
+      : document.getElementById(invoiceCanvasId)
+    const row = reviewTarget.lineIndex === undefined ? scope : scope?.querySelectorAll(".line-item-row")[reviewTarget.lineIndex]
+    const field = row?.querySelector<HTMLElement>(reviewTarget.target)
+    field?.scrollIntoView({ block: "center", inline: "nearest" })
+    field?.focus({ preventScroll: true })
+  }, [reviewTarget])
 
   const handleNew = React.useCallback(() => {
     const stampUrl = newStamp === "company" ? companyStamp : newStamp === "current" ? stateRef.current.stampUrl : null
