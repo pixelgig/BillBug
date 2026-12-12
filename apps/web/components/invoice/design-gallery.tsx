@@ -10,7 +10,9 @@ import { RenderModeProvider } from "@/components/invoice/render-mode"
 
 function DesignPreview({ template }: { template: Template }) {
   const frame = useRef<HTMLDivElement>(null)
+  const [canvas, setCanvas] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(0)
+  const [height, setHeight] = useState(1123)
 
   useEffect(() => {
     const element = frame.current
@@ -20,6 +22,15 @@ function DesignPreview({ template }: { template: Template }) {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    if (!canvas) return
+    const observer = new ResizeObserver(() => setHeight(canvas.offsetHeight))
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [canvas])
+
+  const scale = Math.min(width / 794, (width * 1123) / (794 * height))
+
   return (
     <div className="ed-design-preview" ref={frame} aria-hidden>
       {width > 0 && (
@@ -28,7 +39,15 @@ function DesignPreview({ template }: { template: Template }) {
         }}>
           <InvoiceStateProvider data={createBlankTemplateInvoice(template.id)}>
             <RenderModeProvider readOnly blankForm>
-              <InvoicePage paginatePages={false} style={{ transform: `scale(${width / 794})`, transformOrigin: "top left" }} />
+              <InvoicePage
+                ref={setCanvas}
+                paginatePages={false}
+                style={{
+                  left: (width - 794 * scale) / 2,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "top left",
+                }}
+              />
             </RenderModeProvider>
           </InvoiceStateProvider>
         </div>

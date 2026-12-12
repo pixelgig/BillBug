@@ -170,7 +170,7 @@ export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false 
       root.render(
         <InvoiceStateProvider data={inlined}>
           <RenderModeProvider readOnly blankForm={blankForm}>
-            <InvoicePage />
+            <InvoicePage paginatePages={!blankForm} />
           </RenderModeProvider>
         </InvoiceStateProvider>,
       )
@@ -259,12 +259,19 @@ export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false 
     })
 
     const [first, ...rest] = pages
+    const pageHeight = blankForm ? PAGE_H * PX_TO_PT : first.heightPt
     const pdf = new jsPDF({
       unit: "pt",
-      format: [first.widthPt, first.heightPt],
+      format: [first.widthPt, pageHeight],
       orientation: "portrait",
       compress: true,
     })
+    if (blankForm) {
+      const scale = Math.min(1, pageHeight / first.heightPt)
+      const imageWidth = first.widthPt * scale
+      pdf.addImage(first.dataUrl, "PNG", (first.widthPt - imageWidth) / 2, 0, imageWidth, first.heightPt * scale)
+      return pdf
+    }
     pdf.addImage(first.dataUrl, "PNG", 0, 0, first.widthPt, first.heightPt)
     for (const page of rest) {
       pdf.addPage([page.widthPt, page.heightPt], "portrait")

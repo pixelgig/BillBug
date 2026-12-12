@@ -2511,8 +2511,19 @@
   border-bottom: 1px solid var(--invoice-border);
 }
 
+.invoice-canvas[data-blank-form] .invoice-canvas-inner {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.invoice-canvas[data-template="minimal-teal"][data-blank-form] .invoice-canvas-inner {
+  gap: 24px;
+  padding-block: 40px;
+}
+
 .invoice-canvas[data-blank-form] .invoice-blank-row {
   min-height: 34px;
+  margin-block: 0;
 }
 
 .invoice-canvas[data-invoice-form][data-blank-form] .invoice-blank-row {
