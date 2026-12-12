@@ -184,7 +184,7 @@ for (const { id, name, description, invoiceForm, accent, border, secondary } of 
 ] as const) {
   TEMPLATES.push({
     id,
-    name,
+    name: `BillBug ${name}`,
     description,
     invoiceForm,
     pro: false,
