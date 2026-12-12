@@ -2097,8 +2097,20 @@
 .ed-output-item[data-disabled] { opacity: .5; cursor: wait; }
 @media (max-width: 560px) {
   .ed-dock { width: calc(100% - 16px); max-width: none; }
-  .ed-dock-scroll { gap: 0; padding-inline: 2px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .ed-root .ed-dock-button { padding-inline: 1px; font-size: clamp(9px, 2.62vw, 12px); }
+  .ed-dock-scroll {
+    gap: 2px;
+    padding-inline: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.18fr) minmax(0, 1.3fr) minmax(0, 1.18fr) repeat(2, minmax(0, 1fr));
+  }
+  .ed-root .ed-dock-button {
+    grid-template-rows: 22px minmax(2.2em, auto);
+    align-items: start;
+    padding-inline: 1px;
+    font-size: clamp(8px, 2.5vw, 11px);
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+  }
 }
 @media (max-width: 380px) {
   .ed-new-invoice-label { display: none; }
@@ -2284,7 +2296,7 @@
 }
 
 .invoice-canvas[data-invoice-form] :is(.line-items-header, .line-item-row) {
-  grid-template-columns: 28px minmax(0, 2.25fr) var(--form-hsn-column) minmax(0, .65fr) minmax(40px, .45fr) minmax(0, .95fr) minmax(0, 1.1fr) var(--form-action-column);
+  grid-template-columns: 28px minmax(0, 2.25fr) var(--form-hsn-column) minmax(0, .65fr) minmax(50px, .5fr) minmax(0, .95fr) minmax(0, 1.1fr) var(--form-action-column);
   gap: 0;
   margin-block-end: 0;
   padding: 0;
@@ -2541,4 +2553,214 @@
 .invoice-canvas[data-blank-form] :is(.total-row, .grand-total) > :last-child:empty {
   width: 6ch;
   border-bottom: 1px solid var(--invoice-border);
+}
+
+@font-face {
+  font-family: "BillBug Caveat";
+  src: url("/fonts/Caveat.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BillBug Dancing Script";
+  src: url("/fonts/DancingScript.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BillBug Pacifico";
+  src: url("/fonts/Pacifico.woff2") format("woff2");
+  font-display: swap;
+}
+
+.invoice-signature-image {
+  display: block;
+  width: 145px;
+  height: 62px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: right center;
+}
+
+.footer-seller {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.invoice-signature-controls,
+.signature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.invoice-signature-trigger,
+.invoice-signature-remove {
+  min-height: 40px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.invoice-signature-trigger {
+  border: 1px dashed var(--invoice-border);
+  color: var(--invoice-primary);
+}
+
+.invoice-signature-trigger:hover,
+.invoice-signature-remove:hover {
+  background: var(--invoice-secondary);
+}
+
+.signature-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #12271f80;
+}
+
+.signature-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 71;
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  padding: 18px;
+  border: 1px solid #d5e3d9;
+  border-radius: 16px;
+  background: #fff;
+  color: #263c32;
+  box-shadow: 0 12px 40px #193c2930;
+  font-size: 14px;
+}
+
+.signature-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.signature-heading h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.signature-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.signature-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin-top: 16px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f1f6f3;
+}
+
+.signature-tabs button,
+.signature-actions button {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 7px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signature-tabs button[data-state="active"] {
+  background: #fff;
+  color: #126849;
+  box-shadow: 0 1px 4px #193c2925;
+}
+
+.signature-panel {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.signature-panel[data-state="inactive"] {
+  display: none;
+}
+
+.signature-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #afc5b8;
+  border-radius: 8px;
+  background: #fcfefc;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.signature-panel input {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #afc5b8;
+  border-radius: 7px;
+}
+
+.signature-panel label {
+  font-weight: 600;
+}
+
+.signature-styles {
+  display: grid;
+  gap: 6px;
+}
+
+.signature-styles button {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #d5e3d9;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.signature-styles button[aria-pressed="true"] {
+  border-color: #126849;
+  background: #eef7f1;
+}
+
+.signature-styles button span:first-child {
+  overflow-wrap: anywhere;
+  color: #17243b;
+  font-size: 27px;
+  line-height: 1.4;
+}
+
+.signature-styles button span:last-child {
+  font-size: 11px;
+}
+
+.signature-actions .signature-primary {
+  background: #126849;
+  color: #fff;
+}
+
+.signature-actions button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.signature-error {
+  margin-top: 10px;
+  color: #a12828;
 }
