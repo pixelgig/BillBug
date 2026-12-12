@@ -7,8 +7,7 @@ import { RenderModeProvider } from "@/components/invoice/render-mode"
 import type { EditorMode } from "@/components/invoice/toolbar"
 import { Kbd, useCoarsePointer, useModKey, useShortScreen } from "@/components/invoice/editor-ui"
 import { FieldSheetProvider } from "@/components/invoice/field-sheet"
-import { useInvoiceDispatch, useInvoiceHistory } from "@/components/invoice/invoice-context"
-import { EyeIcon, MinusIcon, PlusIcon, PointerIcon, RedoIcon, UndoIcon, XIcon } from "@/components/icons/rune"
+import { EyeIcon, MinusIcon, PlusIcon, PointerIcon, XIcon } from "@/components/icons/rune"
 
 export const invoiceCanvasId = "invoice-canvas"
 
@@ -55,8 +54,6 @@ export function InvoiceCanvas({ mode }: { mode: EditorMode }) {
   const mod = useModKey()
   const touch = useCoarsePointer()
   const shortScreen = useShortScreen()
-  const dispatch = useInvoiceDispatch()
-  const { canUndo, canRedo } = useInvoiceHistory()
 
   React.useEffect(() => {
     const desk = deskRef.current
@@ -102,7 +99,7 @@ export function InvoiceCanvas({ mode }: { mode: EditorMode }) {
     <FieldSheetProvider enabled={compactEditing}>
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div ref={deskRef} className="ed-desk">
-          <div className="flex min-h-full w-max min-w-full flex-col items-center gap-4 px-4 pb-24 pt-6 sm:px-8 sm:pt-8">
+          <div className="flex min-h-full w-max min-w-full flex-col items-center gap-4 px-4 pb-36 pt-6 sm:px-8 sm:pt-8">
             {mode === "edit" && hintVisible && (
               <div className="ed-hint ed-chrome">
                 <PointerIcon size={16} aria-hidden />
@@ -152,30 +149,8 @@ export function InvoiceCanvas({ mode }: { mode: EditorMode }) {
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+        <div className="ed-canvas-zoom pointer-events-none absolute inset-x-0 flex justify-center">
           <div className="ed-floating ed-chrome pointer-events-auto" role="toolbar" aria-label="Zoom">
-            {/* The top bar drops undo/redo on phones, so they live down here. */}
-            <div className="ed-floating-history">
-              <button
-                type="button"
-                className="ed-btn ed-btn--ghost ed-btn--icon"
-                onClick={() => dispatch({ type: "UNDO" })}
-                disabled={!canUndo}
-                aria-label="Undo"
-              >
-                <UndoIcon size={14} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="ed-btn ed-btn--ghost ed-btn--icon"
-                onClick={() => dispatch({ type: "REDO" })}
-                disabled={!canRedo}
-                aria-label="Redo"
-              >
-                <RedoIcon size={14} aria-hidden />
-              </button>
-              <span className="mx-1 h-4 w-px bg-[#E5E7EB]" aria-hidden />
-            </div>
             <button
               type="button"
               className="ed-btn ed-btn--ghost ed-btn--icon"

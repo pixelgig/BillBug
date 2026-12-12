@@ -1,169 +1,80 @@
-'use client'
+"use client"
 
-import * as React from "react"
+import type { ReactNode } from "react"
 import { Brand } from "@/components/brand"
-
-import { Kbd, useModKey } from "@/components/invoice/editor-ui"
-import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs"
+import { useModKey } from "@/components/invoice/editor-ui"
 import { useInvoiceDispatch, useInvoiceHistory, useInvoiceState } from "@/components/invoice/invoice-context"
-import { EyeIcon, FileDownIcon, FilePlusIcon, PencilIcon, RedoIcon, SearchIcon, SlidersIcon, SpinnerIcon, UndoIcon } from "@/components/icons/rune"
+import {
+  EyeIcon, FileDownIcon, FilePlusIcon, FileTextIcon, LayoutGridIcon, PencilIcon,
+  RedoIcon, SearchIcon, SlidersIcon, SpinnerIcon, UndoIcon,
+} from "@/components/icons/rune"
 
 export type EditorMode = "edit" | "preview"
 
-interface ToolbarProps {
-  mode: EditorMode
-  onModeChange: (mode: EditorMode) => void
-  onOpenSettings: () => void
-  onNew: () => void
-  onExport: () => void
-  onPrint: () => void
-  onOpenCommands: () => void
-  onOpenDrafts: () => void
-  exporting: boolean
+export function DownloadHeader({ onExport, exporting }: { onExport: () => void; exporting: boolean }) {
+  const Icon = exporting ? SpinnerIcon : FileDownIcon
+  return (
+    <header className="ed-download-header ed-chrome editor-chrome">
+      <button type="button" className="ed-download-button" disabled={exporting} onClick={onExport}>
+        <Icon size={17} className={exporting ? "animate-spin" : undefined} aria-hidden />
+        {exporting ? "Preparing PDF…" : "Download PDF"}
+      </button>
+    </header>
+  )
+}
+
+function DockButton({ label, children, onClick, pressed, disabled, title, id }: {
+  label: string
+  children: ReactNode
+  onClick: () => void
+  pressed?: boolean
+  disabled?: boolean
+  title?: string
+  id?: string
+}) {
+  return (
+    <button type="button" id={id} className="ed-dock-button" title={title} aria-pressed={pressed}
+      disabled={disabled} onClick={onClick}>
+      {children}<span>{label}</span>
+    </button>
+  )
 }
 
 export function Toolbar({
-  mode,
-  onModeChange,
-  onOpenSettings,
-  onNew,
-  onExport,
-  onPrint,
-  onOpenCommands,
-  onOpenDrafts,
-  exporting,
-}: ToolbarProps) {
+  mode, onModeChange, onOpenDesigns, onOpenSettings, onNew, onPrint, onOpenCommands, onOpenDrafts,
+}: {
+  mode: EditorMode
+  onModeChange: (mode: EditorMode) => void
+  onOpenDesigns: () => void
+  onOpenSettings: () => void
+  onNew: () => void
+  onPrint: () => void
+  onOpenCommands: () => void
+  onOpenDrafts: () => void
+}) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const { canUndo, canRedo } = useInvoiceHistory()
   const mod = useModKey()
 
   return (
-    <header className="ed-topbar ed-chrome toolbar editor-chrome">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <Brand size="sm" />
-        <span className="hidden h-5 w-px bg-[#E5E7EB] lg:block" aria-hidden />
-        <div className="hidden min-w-0 items-center gap-2 lg:flex">
-          <span className="truncate text-sm font-semibold leading-5">
-            {state.invoiceNumber || "Untitled"}
-          </span>
-          {state.clientName && (
-            <span className="hidden truncate text-sm leading-5 xl:inline">· {state.clientName}</span>
-          )}
+    <nav className="ed-dock ed-chrome editor-chrome" aria-label="Invoice controls">
+      <div className="ed-dock-scroll">
+        <DockButton label="Designs" id="invoice-designs-button" onClick={onOpenDesigns}><LayoutGridIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Details" onClick={onOpenSettings}><SlidersIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Edit" onClick={() => onModeChange("edit")} pressed={mode === "edit"}><PencilIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Preview" onClick={() => onModeChange("preview")} pressed={mode === "preview"}><EyeIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="AI / Drafts" id="invoice-drafts-button" onClick={onOpenDrafts}><FileTextIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="New" title="Start a new invoice" onClick={onNew}><FilePlusIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={() => dispatch({ type: "UNDO" })}><UndoIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Redo" title={`Redo (⇧ ${mod} Z)`} disabled={!canRedo} onClick={() => dispatch({ type: "REDO" })}><RedoIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Print" title={`Print invoice (${mod} P)`} onClick={onPrint}><FileDownIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Commands" title={`Search commands (${mod} K)`} onClick={onOpenCommands}><SearchIcon size={21} aria-hidden /></DockButton>
+        <div className="ed-dock-identity" title="Local draft. Clearing browser data can remove it.">
+          <Brand size="sm" />
+          <span>{state.invoiceNumber || "Untitled"}{state.clientName && ` · ${state.clientName}`}</span>
         </div>
-        <span
-          className="hidden shrink-0 whitespace-nowrap text-xs leading-4 xl:inline"
-          title="Clearing browser data can remove this draft."
-        >
-          Local draft
-        </span>
       </div>
-
-      <Tabs
-        value={mode}
-        onValueChange={(value) => onModeChange(value as EditorMode)}
-        variant="segment"
-      >
-        <TabsList aria-label="Editor mode">
-          <TabsTrigger value="edit" aria-label="Edit" title={`Edit (${mod} E)`} className="gap-1.5 px-3 py-[5px]">
-            <PencilIcon size={14} aria-hidden />
-            <span className="hidden sm:inline">Edit</span>
-          </TabsTrigger>
-          <TabsTrigger value="preview" aria-label="Preview" title={`Preview (${mod} E)`} className="gap-1.5 px-3 py-[5px]">
-            <EyeIcon size={14} aria-hidden />
-            <span className="hidden sm:inline">Preview</span>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      <div className="flex flex-1 items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={onOpenCommands}
-          className="ed-btn ed-btn--secondary ed-btn--commands"
-          title={`Search commands (${mod} K)`}
-          aria-label="Search commands"
-          aria-keyshortcuts="Meta+K Control+K"
-        >
-          <SearchIcon size={15} aria-hidden />
-          <span className="ed-btn-label">Commands</span>
-          <Kbd>{mod}K</Kbd>
-        </button>
-        <button
-          type="button"
-          id="invoice-drafts-button"
-          onClick={onOpenDrafts}
-          className="ed-btn ed-btn--secondary"
-          title="AI / Drafts"
-          aria-label="AI / Drafts"
-        >
-          AI<span className="hidden xl:inline"> / Drafts</span>
-        </button>
-        <div className="ed-history" role="group" aria-label="History">
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "UNDO" })}
-            disabled={!canUndo}
-            className="ed-btn ed-btn--ghost ed-btn--icon"
-            title={`Undo (${mod} Z)`}
-            aria-label="Undo"
-            aria-keyshortcuts="Meta+Z Control+Z"
-          >
-            <UndoIcon size={16} aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "REDO" })}
-            disabled={!canRedo}
-            className="ed-btn ed-btn--ghost ed-btn--icon"
-            title={`Redo (⇧ ${mod} Z)`}
-            aria-label="Redo"
-            aria-keyshortcuts="Shift+Meta+Z Control+Y"
-          >
-            <RedoIcon size={16} aria-hidden />
-          </button>
-        </div>
-        <span className="ed-divider" aria-hidden />
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="ed-btn ed-btn--secondary ed-btn--icon lg:hidden"
-          aria-label="Invoice settings"
-        >
-          <SlidersIcon size={16} aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={onNew}
-          className="ed-btn ed-btn--ghost ed-btn--collapse"
-          title="Start a new invoice"
-          aria-label="New invoice"
-        >
-          <FilePlusIcon size={16} aria-hidden />
-          <span className="ed-btn-label">New</span>
-        </button>
-        <button type="button" onClick={onPrint} className="ed-btn ed-btn--secondary ed-print-button" title={`Print invoice (${mod} P)`}>
-          Print
-        </button>
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={exporting}
-          className="ed-btn ed-btn--primary ed-btn--collapse"
-          title="Download PDF"
-          aria-label="Download PDF"
-        >
-          {exporting ? (
-            <SpinnerIcon size={16} className="animate-spin" aria-hidden />
-          ) : (
-            <FileDownIcon size={16} aria-hidden />
-          )}
-          <span className="ed-btn-label">{exporting ? "Preparing…" : "Download PDF"}</span>
-          <span className="hidden xl:inline-flex" aria-hidden>
-            <Kbd>{mod}P</Kbd>
-          </span>
-        </button>
-      </div>
-    </header>
+    </nav>
   )
 }

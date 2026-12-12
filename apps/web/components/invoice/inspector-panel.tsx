@@ -16,18 +16,11 @@ import { ProfessionPreset } from "@/components/invoice/ProfessionPreset"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 import {
   CURRENCIES,
-  TEMPLATES,
   calculateTotals,
   formatCurrency,
-  type Template,
 } from "@billy/invoice-core"
 import {
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  LayoutGridIcon,
   PointerIcon,
-  SlidersIcon,
   XIcon,
 } from "@/components/icons/rune"
 
@@ -89,73 +82,6 @@ function Summary() {
         </dl>
       </div>
     </section>
-  )
-}
-
-/** A tiny abstract drawing of the template, coloured with its own palette. */
-function TemplateThumb({ template }: { template: Template }) {
-  const c = template.colors
-  const band = ["modern-green", "corporate-blue", "studio", "letterhead", "founders"].includes(template.id)
-  return (
-    <span className="ed-template-thumb block" style={{ backgroundColor: c.paper }} aria-hidden>
-      {band && (
-        <span
-          className="absolute inset-x-0 top-0 h-[26%]"
-          style={{ background: template.id === "founders" ? "linear-gradient(120deg, #2f6bff, #3c8dff 60%, #6fd0ff)" : c.primary }}
-        />
-      )}
-      <span className="absolute left-[10%] top-[10%] h-[8%] w-[34%] rounded-[2px]" style={{ backgroundColor: c.ink, opacity: 0.85 }} />
-      <span className="absolute right-[10%] top-[11%] h-[4%] w-[22%] rounded-[2px]" style={{ backgroundColor: c.muted, opacity: 0.6 }} />
-      <span className="absolute left-[10%] right-[10%] top-[40%] h-[7%] rounded-[2px]" style={{ backgroundColor: c.accent, opacity: 0.9 }} />
-      {[52, 62, 72].map((top) => (
-        <span
-          key={top}
-          className="absolute left-[10%] right-[10%] h-px"
-          style={{ top: `${top}%`, backgroundColor: c.border }}
-        />
-      ))}
-      <span className="absolute bottom-[10%] right-[10%] h-[7%] w-[30%] rounded-[2px]" style={{ backgroundColor: c.accent }} />
-    </span>
-  )
-}
-
-function TemplateGrid() {
-  const state = useInvoiceState()
-  const dispatch = useInvoiceDispatch()
-  const [query, setQuery] = React.useState("")
-
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <input className="col-span-2 min-w-0 rounded border p-2 text-xs" placeholder="Search templates" aria-label="Search templates" value={query} onChange={e=>setQuery(e.target.value)} />
-      {TEMPLATES.filter(t => (t.name+" "+t.description).toLowerCase().includes(query.toLowerCase())).map((template) => {
-        const selected = state.templateId === template.id
-        return (
-          <button
-            key={template.id}
-            type="button"
-            aria-pressed={selected}
-            title={template.description}
-            onClick={() => dispatch({ type: "UPDATE_FIELD", field: "templateId", value: template.id })}
-            className="ed-template"
-          >
-            <span className="relative block">
-              <TemplateThumb template={template} />
-              {/* The badge sits on the thumbnail so the name gets the whole
-                  cell width — at this rail width it was truncating to
-                  "Corporate …" and "Mono Eleg…". */}
-              {selected ? (
-                <span className="ed-template-badge" aria-hidden>
-                  <CheckIcon size={11} strokeWidth={3} />
-                </span>
-              ) : null}
-            </span>
-            <span className="block truncate px-0.5 text-[12px] font-semibold leading-4">
-              {template.name}
-            </span>
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
@@ -234,111 +160,6 @@ function SetupSections() {
  * One rail. Collapsed it becomes a slim strip on the same edge rather than
  * disappearing, so the way back in stays where the rail was.
  */
-function Rail({
-  side,
-  title,
-  icon,
-  collapsed,
-  onToggle,
-  children,
-}: {
-  side: "left" | "right"
-  title: string
-  icon: React.ReactNode
-  collapsed: boolean
-  onToggle: (next: boolean) => void
-  children: React.ReactNode
-}) {
-  if (collapsed) {
-    return (
-      <div className="ed-rail-strip hidden lg:flex" data-side={side}>
-        <button
-          type="button"
-          onClick={() => onToggle(false)}
-          className="ed-rail-tab"
-          title={`Show ${title.toLowerCase()}`}
-          aria-label={`Show ${title.toLowerCase()}`}
-          aria-expanded={false}
-        >
-          {icon}
-        </button>
-        <span className="ed-rail-hint" aria-hidden>
-          {side === "left" ? <ChevronRightIcon size={13} /> : <ChevronLeftIcon size={13} />}
-        </span>
-      </div>
-    )
-  }
-
-  return (
-    <aside className="ed-inspector ed-chrome hidden lg:flex" data-side={side} aria-label={title}>
-      <div className="ed-rail-head">
-        <h2 className="ed-rail-title">
-          {icon}
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={() => onToggle(true)}
-          className="ed-btn ed-btn--ghost ed-btn--icon"
-          title={`Hide ${title.toLowerCase()}`}
-          aria-label={`Hide ${title.toLowerCase()}`}
-          aria-expanded
-        >
-          {side === "left" ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
-        </button>
-      </div>
-      <div className="ed-inspector-scroll">{children}</div>
-    </aside>
-  )
-}
-
-export function TemplateRail({
-  collapsed,
-  onToggle,
-}: {
-  collapsed: boolean
-  onToggle: (next: boolean) => void
-}) {
-  return (
-    <Rail
-      side="left"
-      title="Templates"
-      icon={<LayoutGridIcon size={15} aria-hidden />}
-      collapsed={collapsed}
-      onToggle={onToggle}
-    >
-      <section className="ed-section">
-        <TemplateGrid />
-      </section>
-    </Rail>
-  )
-}
-
-export function SetupRail({
-  collapsed,
-  onToggle,
-}: {
-  collapsed: boolean
-  onToggle: (next: boolean) => void
-}) {
-  return (
-    <Rail
-      side="right"
-      title="Setup"
-      icon={<SlidersIcon size={15} aria-hidden />}
-      collapsed={collapsed}
-      onToggle={onToggle}
-    >
-      <SetupSections />
-    </Rail>
-  )
-}
-
-/**
- * Below `lg` there is no room for rails, so both panes stack in one
- * slide-over opened from the top bar. The template gallery lives here too —
- * it is the only way to reach it on a narrow screen.
- */
 export function InspectorDrawer({ onClose }: { onClose: () => void }) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -368,9 +189,6 @@ export function InspectorDrawer({ onClose }: { onClose: () => void }) {
         </div>
         <div className="ed-inspector-scroll">
           <SetupSections />
-          <InspectorSection title="Template">
-            <TemplateGrid />
-          </InspectorSection>
         </div>
       </aside>
     </>
