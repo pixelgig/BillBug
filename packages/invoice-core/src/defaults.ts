@@ -143,7 +143,7 @@ export function createBlankTemplateInvoice(templateId: string): InvoiceData {
 export function createLineItem(id: string): LineItem {
   return {
     id,
-    description: "New line item",
+    description: "",
     hsnCode: "",
     quantity: 1,
     rate: 0,
@@ -171,7 +171,6 @@ export function createNextDraft(state: InvoiceData, today = new Date()): Invoice
     businessEmail: state.businessEmail,
     businessPhone: state.businessPhone,
     logoUrl: state.logoUrl,
-    stampUrl: state.stampUrl,
     taxRate: state.taxRate,
     currency: state.currency,
     taxLabel: state.taxLabel,

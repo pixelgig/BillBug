@@ -50,14 +50,17 @@ export function SwitchRow({
   checked,
   onChange,
   disabled,
+  id: customId,
 }: {
   label: string
   description?: string
   checked: boolean
   onChange: (value: boolean) => void
   disabled?: boolean
+  id?: string
 }) {
-  const id = React.useId()
+  const generatedId = React.useId()
+  const id = customId ?? generatedId
   const descriptionId = `${id}-description`
   return (
     <label htmlFor={id} className="ed-switch-row" data-disabled={disabled || undefined}>

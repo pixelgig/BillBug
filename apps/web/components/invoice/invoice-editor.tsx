@@ -3,7 +3,7 @@
 import * as React from "react"
 import { flushSync } from "react-dom"
 
-import { InvoiceCanvas } from "@/components/invoice/invoice-canvas"
+import { InvoiceCanvas, invoiceCanvasId } from "@/components/invoice/invoice-canvas"
 import {
   InvoiceProvider,
   useDraftSaveError,
@@ -22,6 +22,10 @@ import { EditorHeader, Toolbar, type EditorMode } from "@/components/invoice/too
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
+import { InvoiceLibraryDialog } from "@/components/invoice/invoice-library-dialog"
+import { InvoiceReviewDialog, type OutputKind } from "@/components/invoice/invoice-review-dialog"
+import { readCompanyStamp } from "@/lib/invoice-library"
+import { reviewInvoice, type InvoiceIssue } from "@/lib/invoice-review"
 import { createDraftDocument, getTemplate, type InvoiceData } from "@billy/invoice-core"
 
 function isEditableTarget(target: EventTarget | null) {
@@ -41,6 +45,10 @@ function EditorWorkspace() {
   const [draftsOpen, setDraftsOpen] = React.useState(false)
   const [designsOpen, setDesignsOpen] = React.useState(false)
   const [confirmNew, setConfirmNew] = React.useState(false)
+  const [newStamp, setNewStamp] = React.useState<"none" | "company" | "current">("none")
+  const [companyStamp, setCompanyStamp] = React.useState<string | null>(null)
+  const [libraryOpen, setLibraryOpen] = React.useState(false)
+  const [review, setReview] = React.useState<{ kind: OutputKind; issues: InvoiceIssue[] } | null>(null)
   const [exporting, setExporting] = React.useState(false)
   const [printing, setPrinting] = React.useState(false)
 
@@ -92,11 +100,40 @@ function EditorWorkspace() {
     }
   }, [toast])
 
-  const handleNew = React.useCallback(() => {
-    dispatch({ type: "RESET_INVOICE" })
+  const requestOutput = React.useCallback(async (kind: OutputKind) => {
+    if (exportingRef.current) return
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    const issues = reviewInvoice(stateRef.current)
+    if (issues.length) {
+      setReview({ kind, issues })
+    } else if (kind === "print") {
+      handlePrint()
+    } else {
+      void handleExport()
+    }
+  }, [handleExport, handlePrint])
+
+  function jumpToIssue(issue: InvoiceIssue) {
     setMode("edit")
-    toast("Started a new invoice. Your business details were kept.", "info")
-  }, [dispatch, toast])
+    if (issue.settings) setSettingsOpen(true)
+    requestAnimationFrame(() => {
+      const scope = issue.settings
+        ? document.querySelector('[aria-label="Invoice settings"]')
+        : document.getElementById(invoiceCanvasId)
+      const row = issue.lineIndex === undefined ? scope : scope?.querySelectorAll(".line-item-row")[issue.lineIndex]
+      const field = row?.querySelector<HTMLElement>(issue.target)
+      field?.scrollIntoView({ block: "center", inline: "nearest" })
+      field?.focus({ preventScroll: true })
+    })
+  }
+
+  const handleNew = React.useCallback(() => {
+    const stampUrl = newStamp === "company" ? companyStamp : newStamp === "current" ? stateRef.current.stampUrl : null
+    dispatch({ type: "RESET_INVOICE", stampUrl })
+    setMode("edit")
+    toast(stampUrl ? "Started a new invoice with a signature or stamp attached." : "Started a new invoice.", "info")
+  }, [companyStamp, dispatch, newStamp, toast])
 
   const openDrafts = React.useCallback(() => setDraftsOpen(true), [])
 
@@ -124,22 +161,37 @@ function EditorWorkspace() {
   const mod = useModKey()
   const [paletteOpen, setPaletteOpen] = React.useState(false)
   const closePalette = React.useCallback(() => setPaletteOpen(false), [])
-  const openNewConfirm = React.useCallback(() => setConfirmNew(true), [])
+  const openNewConfirm = React.useCallback(() => {
+    let stamp = null
+    try {
+      stamp = readCompanyStamp()
+    } catch {
+      toast("The saved company stamp could not be read.", "error")
+    }
+    setCompanyStamp(stamp)
+    setNewStamp(stamp ? "company" : "none")
+    setConfirmNew(true)
+  }, [toast])
+  const openLibrary = React.useCallback(() => {
+    setSettingsOpen(false)
+    setLibraryOpen(true)
+  }, [])
   const commands = useEditorCommands({
     mod,
     mode,
     setMode,
-    onExport: () => void handleExport(),
-    onPrint: handlePrint,
+    onExport: () => void requestOutput("pdf"),
+    onPrint: () => void requestOutput("print"),
     onNew: openNewConfirm,
     onOpenDrafts: openDrafts,
     onOpenDesigns: () => setDesignsOpen(true),
     onOpenSettings: () => setSettingsOpen(true),
+    onOpenLibrary: openLibrary,
   })
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (draftsOpen || designsOpen || settingsOpen || !(event.metaKey || event.ctrlKey) || event.altKey) return
+      if (draftsOpen || designsOpen || settingsOpen || libraryOpen || review || confirmNew || !(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
 
       // ⌘K works everywhere, even mid-edit, so it's always one chord away.
@@ -166,7 +218,7 @@ function EditorWorkspace() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [dispatch, draftsOpen, designsOpen, settingsOpen])
+  }, [dispatch, draftsOpen, designsOpen, settingsOpen, libraryOpen, review, confirmNew])
 
   return (
     <div
@@ -193,8 +245,8 @@ function EditorWorkspace() {
         mode={mode}
         onModeChange={setMode}
         onNew={openNewConfirm}
-        onExport={() => void handleExport()}
-        onPrint={handlePrint}
+        onExport={() => void requestOutput("pdf")}
+        onPrint={() => void requestOutput("print")}
         exporting={exporting}
       />
       <Toolbar
@@ -221,7 +273,18 @@ function EditorWorkspace() {
 
       {designsOpen && <DesignGallery onClose={() => setDesignsOpen(false)} />}
 
-      {settingsOpen && <InspectorDrawer onClose={closeSettings} />}
+      {settingsOpen && <InspectorDrawer onClose={closeSettings} onOpenLibrary={openLibrary} />}
+
+      {libraryOpen && <InvoiceLibraryDialog onClose={() => setLibraryOpen(false)} onApply={() => {
+        setMode("edit")
+        setLibraryOpen(false)
+      }} />}
+
+      {review && <InvoiceReviewDialog kind={review.kind} issues={review.issues} onClose={() => setReview(null)} onJump={jumpToIssue} onContinue={() => {
+        const kind = review.kind
+        setReview(null)
+        requestAnimationFrame(() => kind === "print" ? handlePrint() : void handleExport())
+      }} />}
 
       {draftsOpen && (
         <DraftDialog onClose={() => setDraftsOpen(false)} onImport={importDraft} onBackup={downloadBackup} />
@@ -237,7 +300,18 @@ function EditorWorkspace() {
         description="This clears the client and line items and sets new dates. Your business details, logo, tax rate and currency stay."
         confirmText="Start new"
         type="danger"
-      />
+      >
+        {(state.stampUrl || companyStamp) && (
+          <label className="mt-4 block text-sm">
+            Signature on the new invoice
+            <select className="mt-1 w-full rounded border p-2" value={newStamp} onChange={event => setNewStamp(event.target.value as typeof newStamp)}>
+              <option value="none">Start unsigned</option>
+              {companyStamp && <option value="company">Use saved company stamp</option>}
+              {state.stampUrl && state.stampUrl !== companyStamp && <option value="current">Carry over current signature or stamp</option>}
+            </select>
+          </label>
+        )}
+      </ConfirmDialog>
       {printing && (
         <div className="ed-print-invoice">
           <RenderModeProvider readOnly>

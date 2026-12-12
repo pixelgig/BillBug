@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import type { InvoiceData, LineItem } from "@billy/invoice-core"
+import type { CatalogItem, CustomerDetails } from "@/lib/invoice-library"
 import {
   applyProfessionPreset,
   createBlankInvoice,
@@ -16,12 +17,13 @@ import {
 type InvoiceAction =
   | { type: "UPDATE_FIELD"; field: keyof InvoiceData; value: InvoiceData[keyof InvoiceData] }
   | { type: "UPDATE_LINE_ITEM"; id: string; field: keyof LineItem; value: LineItem[keyof LineItem] }
-  | { type: "ADD_LINE_ITEM" }
+  | { type: "ADD_LINE_ITEM"; item?: CatalogItem }
+  | { type: "APPLY_CUSTOMER"; customer: CustomerDetails }
   | { type: "MOVE_LINE_ITEM"; id: string; direction: -1 | 1 }
   | { type: "REMOVE_LINE_ITEM"; id: string }
   | { type: "SET_LOGO"; value: string | null }
   | { type: "SET_STAMP"; value: string | null }
-  | { type: "RESET_INVOICE" }
+  | { type: "RESET_INVOICE"; stampUrl?: string | null }
   | { type: "LOAD_STATE"; payload: InvoiceData; history?: "reset" }
   | { type: "UNDO" }
   | { type: "REDO" }
@@ -56,9 +58,11 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
       const nextId = `item-${state.lineItems.length + 1}-${Date.now()}`
       return {
         ...state,
-        lineItems: [...state.lineItems, createLineItem(nextId)],
+        lineItems: [...state.lineItems, { ...createLineItem(nextId), ...action.item }],
       }
     }
+    case "APPLY_CUSTOMER":
+      return { ...state, ...action.customer }
     case "REMOVE_LINE_ITEM":
       return {
         ...state,
@@ -84,8 +88,11 @@ function invoiceReducer(state: InvoiceData, action: InvoiceAction): InvoiceData 
         ...state,
         stampUrl: action.value,
       }
-    case "RESET_INVOICE":
-      return createNextDraft(state)
+    case "RESET_INVOICE": {
+      const next = createNextDraft(state)
+      if (!action.stampUrl) return next
+      return { ...next, stampUrl: action.stampUrl, options: { ...next.options, showDigitalStamp: true } }
+    }
     case "LOAD_STATE":
       return action.payload
     default:

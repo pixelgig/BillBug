@@ -94,7 +94,7 @@ export function OptionsPanel() {
         <div className="mt-3 space-y-2">
           <SwitchRow label="Tax-inclusive prices" checked={!!state.taxInclusive} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"taxInclusive",value})}/>
           {taxMode!=="standard"&&<>
-            <label className="block text-xs">Place of supply<select className="w-full rounded border p-1" value={state.placeOfSupply??""} onChange={e=>dispatch({type:"UPDATE_FIELD",field:"placeOfSupply",value:e.target.value})}><option value="">Select state</option>{GST_STATES.map(s=><option value={s.code} key={s.code}>{s.name} ({s.code})</option>)}</select></label>
+            <label className="block text-xs">Place of supply<select id="invoice-place-of-supply" className="w-full rounded border p-1" value={state.placeOfSupply??""} onChange={e=>dispatch({type:"UPDATE_FIELD",field:"placeOfSupply",value:e.target.value})}><option value="">Select state</option>{GST_STATES.map(s=><option value={s.code} key={s.code}>{s.name} ({s.code})</option>)}</select></label>
             <p className="text-xs text-slate-600">
               Applied: {appliedMode === "inter" ? "IGST" : `CGST + ${localTaxName(state)}`}.
               A supplier GSTIN that passes local validation and a known place of supply determine the split.
@@ -103,6 +103,7 @@ export function OptionsPanel() {
             <SwitchRow label="Reverse charge (recipient pays)" checked={!!state.reverseCharge} onChange={value=>dispatch({type:"UPDATE_FIELD",field:"reverseCharge",value})}/>
           </>}
           <SwitchRow
+            id="invoice-show-gstin"
             label="GSTIN"
             description="Your GST number under the address"
             checked={state.options.showGSTIN}

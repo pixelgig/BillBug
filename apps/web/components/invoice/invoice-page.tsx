@@ -7,7 +7,7 @@ import { ClientSection, ShipToSection } from "@/components/invoice/client-sectio
 import { FooterSection } from "@/components/invoice/footer-section"
 import { HeaderSection } from "@/components/invoice/header-section"
 import { GstSummary } from "@/components/invoice/gst-summary"
-import { LineItemsTable } from "@/components/invoice/line-items-table"
+import { LineItemsHeading, LineItemsTable } from "@/components/invoice/line-items-table"
 import { MetaSection } from "@/components/invoice/meta-section"
 import { TotalsSection } from "@/components/invoice/totals-section"
 import { useInvoiceState } from "@/components/invoice/invoice-context"
@@ -24,20 +24,25 @@ const PAGE_GAP = 24
 // it's simply where we choose to break the flow.
 const PAGE_PAD_T = 48
 const PAGE_PAD_B = 48
-const MAX_PAGES = 40
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
 
 /** Distance from `el`'s top to `ancestor`'s top, walking the offsetParent chain. */
-function offsetTopWithin(el: HTMLElement, ancestor: HTMLElement): number {
-  let top = 0
+function offsetWithin(el: HTMLElement, ancestor: HTMLElement, axis: "offsetTop" | "offsetLeft" = "offsetTop"): number {
+  let offset = 0
   let node: HTMLElement | null = el
   while (node && node !== ancestor) {
-    top += node.offsetTop
+    offset += node[axis]
     node = node.offsetParent as HTMLElement | null
   }
-  return top
+  return offset
+}
+
+interface ContinuationHeadings {
+  pages: number[]
+  left: number
+  width: number
 }
 
 /**
@@ -50,9 +55,8 @@ function offsetTopWithin(el: HTMLElement, ancestor: HTMLElement): number {
  * When the content overflows one A4 sheet it is paginated: each breakable
  * block (`[data-break-block]` — the sections plus every line-item row) that
  * would straddle a page boundary is pushed down to the top of the next page,
- * and real stacked sheets with gaps are drawn behind, so the editor and
- * preview show genuine multi-page documents. Grid-based templates can't be
- * reflowed this way and fall back to a single growing sheet.
+ * and real stacked sheets with gaps are drawn behind them. Sections laid out
+ * side by side use a single break block so their columns stay together.
  */
 export const InvoicePage = React.forwardRef<
   HTMLElement,
@@ -62,6 +66,7 @@ export const InvoicePage = React.forwardRef<
   const template = getTemplate(state.templateId)
   const layout = template.layoutId ?? template.id
   const form = template.invoiceForm
+  const tealParties = layout === "minimal-teal"
   const blankForm = useBlankForm()
   const stackedParties = form === "ledger" || form === "consignment"
   const boxedParties = form === "dispatch" || form === "merchant" || form === "transport"
@@ -74,7 +79,7 @@ export const InvoicePage = React.forwardRef<
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const lastSig = React.useRef<string>("")
   const [pageCount, setPageCount] = React.useState(1)
-  const [paginatable, setPaginatable] = React.useState(true)
+  const [continuation, setContinuation] = React.useState<ContinuationHeadings | null>(null)
 
   const setSectionRef = React.useCallback(
     (node: HTMLElement | null) => {
@@ -94,34 +99,24 @@ export const InvoicePage = React.forwardRef<
     )
     if (blocks.length === 0) return
 
-    // CSS-grid layouts (e.g. Minimal Teal) position items by grid area, so we
-    // can't relocate them across pages by adding flow margin. Clear any margins
-    // we may have applied under a previous template and bail to single-sheet.
-    const inner = section.querySelector<HTMLElement>(".invoice-canvas-inner")
-    if (inner && getComputedStyle(inner).display === "grid") {
-      if (lastSig.current !== "grid") {
-        blocks.forEach((b) => (b.style.marginTop = ""))
-        lastSig.current = "grid"
-        setPaginatable(false)
-        setPageCount(1)
-      }
-      return
-    }
-
     // Block heights are independent of the push margins we inject, so they make
     // a stable signature: if nothing intrinsic changed, skip the work entirely.
     // This is what keeps the ResizeObserver from looping when we mutate margins.
-    const sig = layout + ":" + blocks.map((b) => b.offsetHeight).join(",")
+    const sig = layout + ":" + section.clientWidth + ":" + blocks.map((b) => b.offsetHeight).join(",")
     if (sig === lastSig.current) return
     lastSig.current = sig
 
     // Reset to natural flow, then measure.
     blocks.forEach((b) => (b.style.marginTop = ""))
-    const naturalTop = blocks.map((b) => offsetTopWithin(b, section))
+    const naturalTop = blocks.map((b) => offsetWithin(b, section))
     const naturalMargin = blocks.map(
       (b) => parseFloat(getComputedStyle(b).marginTop) || 0,
     )
     const heights = blocks.map((b) => b.offsetHeight)
+    const headingIndex = blocks.findIndex(block => block.hasAttribute("data-items-heading"))
+    const totalsIndex = blocks.findIndex(block => block.classList.contains("totals-section"))
+    const footerIndex = blocks.findIndex(block => block.classList.contains("footer-section"))
+    const headings: number[] = []
 
     const usableHeight = PAGE_H - PAGE_PAD_T - PAGE_PAD_B
     const extra = new Array(blocks.length).fill(0)
@@ -133,13 +128,24 @@ export const InvoicePage = React.forwardRef<
       const h = heights[i]
       const usableBottom =
         currentPage * (PAGE_H + PAGE_GAP) + PAGE_H - PAGE_PAD_B
+      let keepHeight = h
+      if (i === headingIndex && blocks[i + 1]?.hasAttribute("data-invoice-item")) {
+        keepHeight = naturalTop[i + 1] + heights[i + 1] - naturalTop[i]
+      } else if (i === totalsIndex && footerIndex > i) {
+        keepHeight = naturalTop[footerIndex] + heights[footerIndex] - naturalTop[i]
+      }
+      if (keepHeight > usableHeight) keepHeight = h
 
       // Push a block that overflows the current page onto the next one — unless
       // it's the first block, or it's taller than a whole page (can't help it).
-      if (i > 0 && h <= usableHeight && top + h > usableBottom + 1) {
+      if (i > 0 && h <= usableHeight && top + keepHeight > usableBottom + 1) {
         currentPage += 1
         const target = currentPage * (PAGE_H + PAGE_GAP) + PAGE_PAD_T
-        const delta = target - top
+        const repeatHeight = headingIndex >= 0 ? heights[headingIndex] + 4 : 0
+        const repeatsHeading = repeatHeight > 0 && blocks[i].hasAttribute("data-invoice-item")
+          && h + repeatHeight <= usableHeight
+        if (repeatsHeading) headings.push(currentPage)
+        const delta = target - top + (repeatsHeading ? repeatHeight : 0)
         extra[i] = delta
         offset += delta
       }
@@ -149,8 +155,11 @@ export const InvoicePage = React.forwardRef<
       b.style.marginTop = extra[i] > 0 ? `${naturalMargin[i] + extra[i]}px` : ""
     })
 
-    const totalPages = Math.min(currentPage + 1, MAX_PAGES)
-    setPaginatable(true)
+    const heading = blocks[headingIndex]
+    setContinuation(heading && headings.length
+      ? { pages: headings, left: offsetWithin(heading, section, "offsetLeft"), width: heading.offsetWidth }
+      : null)
+    const totalPages = currentPage + 1
     setPageCount((prev) => (prev === totalPages ? prev : totalPages))
   }, [layout, paginatePages])
 
@@ -172,7 +181,7 @@ export const InvoicePage = React.forwardRef<
     return () => observer.disconnect()
   }, [paginate, paginatePages])
 
-  const multiPage = paginatable && pageCount > 1
+  const multiPage = pageCount > 1
   const stackHeight = multiPage
     ? pageCount * PAGE_H + (pageCount - 1) * PAGE_GAP
     : undefined
@@ -214,7 +223,7 @@ export const InvoicePage = React.forwardRef<
           minHeight: multiPage ? stackHeight : PAGE_H,
         }}
       >
-        <div className={form ? "invoice-canvas-inner" : "invoice-canvas-inner space-y-4"}>
+        <div className={form || tealParties ? "invoice-canvas-inner" : "invoice-canvas-inner space-y-4"}>
           {form !== "transport" && title}
           {stackedParties ? (
             <div className="invoice-form-parties" data-break-block>
@@ -245,6 +254,11 @@ export const InvoicePage = React.forwardRef<
                     </div>
                   ) : <ClientSection />}
                 </>
+              ) : tealParties ? (
+                <div className="invoice-teal-parties" data-break-block>
+                  <ClientSection breakable={false} />
+                  <MetaSection breakable={false} />
+                </div>
               ) : (
                 <>
                   <ClientSection />
@@ -258,6 +272,20 @@ export const InvoicePage = React.forwardRef<
           {showGstSummary && <GstSummary />}
           <FooterSection signatureLine={!!form} />
         </div>
+        {multiPage && continuation?.pages.map(page => (
+          <div key={page} className="invoice-continuation-heading" aria-hidden style={{
+            top: page * (PAGE_H + PAGE_GAP) + PAGE_PAD_T,
+            left: continuation.left,
+            width: continuation.width,
+          }}>
+            <LineItemsHeading numbered={!!form} continuation />
+          </div>
+        ))}
+        {multiPage && Array.from({ length: pageCount }, (_, page) => (
+          <div key={page} className="invoice-page-number" style={{ top: page * (PAGE_H + PAGE_GAP) + PAGE_H - 32 }}>
+            Page {page + 1} of {pageCount}
+          </div>
+        ))}
       </section>
     </div>
   )

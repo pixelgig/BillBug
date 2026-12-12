@@ -33,6 +33,7 @@ export function HeaderSection({ breakable = true }: { breakable?: boolean }) {
                 dispatch({ type: "UPDATE_FIELD", field: "businessName", value })
               }
               placeholder="Your company"
+              ariaLabel="Seller name"
               className="company-name text-2xl font-semibold text-[var(--invoice-ink)]"
               displayAs="h1"
             />
@@ -58,6 +59,7 @@ export function HeaderSection({ breakable = true }: { breakable?: boolean }) {
               dispatch({ type: "UPDATE_FIELD", field: "businessAddress", value })
             }
             placeholder="Business address"
+            ariaLabel="Seller address"
             multiline
             rows={3}
             className="text-sm text-[var(--invoice-muted)]"
@@ -93,6 +95,7 @@ export function HeaderSection({ breakable = true }: { breakable?: boolean }) {
                 dispatch({ type: "UPDATE_FIELD", field: "gstin", value })
               }
               placeholder="GSTIN"
+              ariaLabel="Seller GSTIN"
               className="text-sm text-[var(--invoice-muted)]"
             />
           </div>
