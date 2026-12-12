@@ -3,7 +3,7 @@
 // The same local image renders in the editor, preview, and PDFs.
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react"
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import { Dialog, Tabs } from "radix-ui"
 import { INVOICE_IMAGE_TYPES } from "@billy/invoice-core"
 import { XIcon } from "@/components/icons/rune"
@@ -193,20 +193,26 @@ function SignaturePicker({ onSign }: { onSign: (dataUrl: string) => void }) {
   )
 }
 
-export function StampUpload({ stampUrl, onChange }: { stampUrl: string | null; onChange: (url: string | null) => void }) {
+export function StampUpload({ stampUrl, onChange, caption }: {
+  stampUrl: string | null
+  onChange: (url: string | null) => void
+  caption: ReactNode
+}) {
   const readOnly = useReadOnly()
   const [open, setOpen] = useState(false)
   const signature = stampUrl && <img src={stampUrl} alt="Invoice signature or stamp" className="invoice-signature-image" />
 
-  if (readOnly) return signature || null
+  if (readOnly) return <>{signature}{caption}</>
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       {signature}
+      {stampUrl && caption}
       <div className="invoice-signature-controls">
         <Dialog.Trigger className="invoice-signature-trigger">{stampUrl ? "Change signature" : "Sign or Upload"}</Dialog.Trigger>
         {stampUrl && <button type="button" className="invoice-signature-remove" onClick={() => onChange(null)}>Remove signature</button>}
       </div>
+      {!stampUrl && caption}
       <Dialog.Portal>
         <Dialog.Overlay className="signature-overlay editor-chrome" />
         <Dialog.Content className="signature-dialog editor-chrome">
