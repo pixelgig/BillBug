@@ -167,7 +167,7 @@ export function InvoiceProvider({ children }: { children: React.ReactNode }) {
     loadedRef.current = true
 
     const blank = createDraft()
-    let draft = blank
+    let draft = applyProfessionPreset(blank, "gst_vendor")
     try {
       const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("invox_invoice_data_v1")
       const saved = raw ? normalizeInvoiceData(JSON.parse(raw), blank) : null

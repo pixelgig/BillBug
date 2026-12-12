@@ -1945,9 +1945,12 @@
 :root{--font-sans:BillBugSans,Arial,sans-serif;--font-geist:BillBugInter,Arial,sans-serif;--font-inter:BillBugInter,Arial,sans-serif;--font-serif:BillBugSerif,Georgia,serif;--font-montserrat:BillBugMontserrat,Arial,sans-serif;--font-outfit:BillBugOutfit,Arial,sans-serif;--font-dm-sans:BillBugInter,Arial,sans-serif;--font-mono:ui-monospace,monospace}
 
 /* Editor controls and design gallery */
-.ed-download-header {
+.ed-action-header {
   display: flex;
   flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 12px 18px;
   background: #fff;
   border-bottom: 1px solid #dfe7e0;
@@ -1986,7 +1989,8 @@
 }
 
 .ed-dock-scroll {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
   align-items: center;
   gap: 3px;
   overflow-x: auto;
@@ -2001,7 +2005,7 @@
   display: grid;
   justify-items: center;
   gap: 4px;
-  min-width: 60px;
+  min-width: 0;
   min-height: 58px;
   padding: 7px;
   border-radius: 12px;
@@ -2017,13 +2021,6 @@
 .ed-root .ed-dock-button[aria-pressed="true"] { background: #e9f4ec; color: #126849; }
 .ed-dock-button:disabled { opacity: .45; cursor: not-allowed; }
 
-.ed-dock-identity {
-  flex: none;
-  max-width: 150px;
-  padding-inline: 8px;
-  border-left: 1px solid #dce8df;
-}
-.ed-dock-identity > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .ed-canvas-zoom { bottom: calc(94px + env(safe-area-inset-bottom)); }
 
 .ed-design-overlay { position: fixed; inset: 0; z-index: 60; background: #12271f80; }
@@ -2068,8 +2065,44 @@
 @media (max-width: 740px) {
   .ed-design-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .ed-design-header, .ed-design-scroll { padding-inline: 15px; }
-  .ed-download-header { padding: 8px 12px; }
+  .ed-action-header { padding: 8px 12px; }
 }
 @media print {
-  .ed-dock, .ed-download-header, .ed-design-overlay, .ed-design-gallery { display: none !important; }
+  .ed-dock, .ed-action-header, .ed-design-overlay, .ed-design-gallery { display: none !important; }
+}
+
+.ed-header-actions { display: flex; align-items: center; gap: 8px; }
+.ed-output-menu {
+  z-index: 55;
+  min-width: 172px;
+  padding: 5px;
+  border: 1px solid #d5e3d9;
+  border-radius: 10px;
+  background: #fff;
+  color: #214337;
+  font: 14px BillBugInter, Inter, system-ui, sans-serif;
+  box-shadow: 0 8px 30px #193c2925;
+}
+.ed-output-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+.ed-output-item[data-highlighted] { background: #e9f4ec; color: #126849; }
+.ed-output-item[data-disabled] { opacity: .5; cursor: wait; }
+@media (max-width: 560px) {
+  .ed-dock { width: calc(100% - 16px); max-width: none; }
+  .ed-dock-scroll { gap: 0; padding-inline: 2px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .ed-root .ed-dock-button { padding-inline: 1px; font-size: clamp(9px, 2.62vw, 12px); }
+}
+@media (max-width: 380px) {
+  .ed-new-invoice-label { display: none; }
+}
+@media print {
+  .ed-output-menu { display: none !important; }
 }
