@@ -6,7 +6,7 @@ import { EditableText } from "@/components/invoice/editable-text"
 import { StampUpload } from "@/components/invoice/stamp-upload"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 
-export function FooterSection() {
+export function FooterSection({ signatureLine = false }: { signatureLine?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
 
@@ -14,7 +14,7 @@ export function FooterSection() {
     <section data-break-block className="footer-section space-y-4 border-t border-[var(--invoice-border)] pt-5">
       <div className="grid gap-6 md:grid-cols-2">
         <div className="footer-info space-y-3">
-          <div className="footer-item space-y-2">
+          <div className="footer-item footer-notes space-y-2">
             <p className="footer-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">
               Notes
             </p>
@@ -30,7 +30,7 @@ export function FooterSection() {
               className="footer-value text-sm text-[var(--invoice-muted)]"
             />
           </div>
-          <div className="footer-item space-y-2">
+          <div className="footer-item footer-terms space-y-2">
             <p className="footer-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">
               Payment Terms
             </p>
@@ -44,7 +44,7 @@ export function FooterSection() {
             />
           </div>
           {state.options.showBankDetails && (
-            <div className="footer-item space-y-2">
+            <div className="footer-item footer-payment space-y-2">
               <p className="footer-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">
                 Bank Details
               </p>
@@ -91,6 +91,7 @@ export function FooterSection() {
               {state.reverseChargeLabel}
             </p>
           )}
+          {signatureLine && <p className="invoice-form-signature">Authorized signatory</p>}
         </div>
       </div>
     </section>

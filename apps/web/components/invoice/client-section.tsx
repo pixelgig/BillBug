@@ -6,12 +6,12 @@ import { stateLabel, taxMode } from "@billy/invoice-core"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 
-export function ClientSection() {
+export function ClientSection({ breakable = true }: { breakable?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
 
   return (
-    <section data-break-block className="client-section grid gap-4 border-b border-[var(--invoice-border)] pb-4 md:grid-cols-[140px_1fr]">
+    <section data-break-block={breakable ? "" : undefined} className="client-section grid gap-4 border-b border-[var(--invoice-border)] pb-4 md:grid-cols-[140px_1fr]">
       <div className="client-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">
         Bill To
       </div>

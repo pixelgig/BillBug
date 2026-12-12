@@ -10,7 +10,7 @@ import { calculateLineItemAmount, formatCurrency, taxMode } from "@billy/invoice
 import { Button } from "@/components/ui/button"
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, TrashIcon } from "@/components/icons/rune"
 
-export function LineItemsTable() {
+export function LineItemsTable({ numbered = false }: { numbered?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const readOnly = useReadOnly()
@@ -20,11 +20,17 @@ export function LineItemsTable() {
     : showHSN ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr_4.5rem]" : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr_4.5rem]"
 
   return (
-    <section className="line-items-section space-y-4">
+    <section
+      className="line-items-section space-y-4"
+      data-numbered={numbered ? "" : undefined}
+      data-hsn={showHSN}
+      data-editable={!readOnly}
+    >
       <div
         data-break-block
         className={`line-items-header grid gap-3 border-b border-[var(--invoice-border)] px-2 pb-3 text-xs font-semibold uppercase text-[var(--invoice-subtle)] ${columns}`}
       >
+        {numbered && <span className="line-item-number">No.</span>}
         <span>Description</span>
         {showHSN && <span>HSN/SAC</span>}
         <span className="text-right">Qty</span>
@@ -43,6 +49,7 @@ export function LineItemsTable() {
                 readOnly ? "" : "transition hover:border-[var(--invoice-border)] hover:bg-[rgba(0,112,215,0.04)] focus-within:border-[var(--invoice-border)] focus-within:bg-white"
               }`}
             >
+              {numbered && <span className="line-item-number">{index + 1}</span>}
               <div className="min-w-0"><EditableText
                 value={item.description}
                 onCommit={(value) =>

@@ -10,6 +10,7 @@ export interface Template {
   cssFontFamily: string
   colors: ThemeColors
   layoutId?: string
+  invoiceForm?: "ledger" | "letterhead" | "dispatch" | "boxed"
 }
 
 export const TEMPLATES: Template[] = [
@@ -113,6 +114,67 @@ export const TEMPLATES: Template[] = [
     colors: THEME_TOKENS.founders.colors,
   }
 ]
+
+const formPalette = THEME_TOKENS["mono-classic"]
+
+for (const { id, name, description, invoiceForm, accent, border, secondary } of [
+  {
+    id: "gst-ledger",
+    name: "GST Ledger",
+    description: "Ruled trade invoice with stacked parties, a document reference grid and an HSN tax summary",
+    invoiceForm: "ledger",
+    accent: "#243340",
+    border: "#a4afb9",
+    secondary: "#edf1f4",
+  },
+  {
+    id: "trade-letterhead",
+    name: "Trade Letterhead",
+    description: "Centered seller masthead, compact goods table and a full-width bank details strip",
+    invoiceForm: "letterhead",
+    accent: "#183f62",
+    border: "#a1b6c9",
+    secondary: "#e9f1f8",
+  },
+  {
+    id: "dispatch-register",
+    name: "Dispatch Register",
+    description: "Industrial invoice with a burgundy masthead, paired recipient and order panels, and a sign-off line",
+    invoiceForm: "dispatch",
+    accent: "#712c3c",
+    border: "#96737a",
+    secondary: "#f5ecee",
+  },
+  {
+    id: "boxed-tax-invoice",
+    name: "Boxed Tax Invoice",
+    description: "Blue trade form with a horizontal invoice number strip, boxed billing details and item columns",
+    invoiceForm: "boxed",
+    accent: "#214e77",
+    border: "#839fb8",
+    secondary: "#e9f1f9",
+  },
+] as const) {
+  TEMPLATES.push({
+    id,
+    name,
+    description,
+    invoiceForm,
+    pro: false,
+    fontFamily: "'Inter', Arial, sans-serif",
+    cssFontFamily: formPalette.cssFontFamily,
+    colors: {
+      ...formPalette.colors,
+      ink: "#1c2731",
+      muted: "#3d4b57",
+      subtle: "#495866",
+      accent,
+      border,
+      primary: accent,
+      secondary,
+    },
+  })
+}
 
 // Apply the upstream palettes to Billy's shared document layouts.
 for (const preset of BILLBUG_PRESETS) {
