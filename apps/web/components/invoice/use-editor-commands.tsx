@@ -50,10 +50,8 @@ export function useEditorCommands({
   onPrint,
   onNew,
   onOpenDrafts,
-  templatesOpen,
-  onToggleTemplates,
-  setupOpen,
-  onToggleSetup,
+  onOpenDesigns,
+  onOpenSettings,
 }: {
   mod: string
   mode: EditorMode
@@ -62,10 +60,8 @@ export function useEditorCommands({
   onPrint: () => void
   onNew: () => void
   onOpenDrafts: () => void
-  templatesOpen: boolean
-  onToggleTemplates: () => void
-  setupOpen: boolean
-  onToggleSetup: () => void
+  onOpenDesigns: () => void
+  onOpenSettings: () => void
 }): Command[] {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
@@ -106,20 +102,18 @@ export function useEditorCommands({
       {
         id: "rail-templates",
         group: "Panels",
-        label: templatesOpen ? "Hide the templates panel" : "Show the templates panel",
+        label: "Browse designs",
         keywords: "sidebar rail panel theme design",
-        hint: templatesOpen ? "Shown" : "Hidden",
         icon: <LayoutGridIcon size={15} />,
-        run: onToggleTemplates,
+        run: onOpenDesigns,
       },
       {
         id: "rail-setup",
         group: "Panels",
-        label: setupOpen ? "Hide the setup panel" : "Show the setup panel",
+        label: "Invoice settings",
         keywords: "sidebar rail panel settings options",
-        hint: setupOpen ? "Shown" : "Hidden",
         icon: <SlidersIcon size={15} />,
-        run: onToggleSetup,
+        run: onOpenSettings,
       },
       { id: "undo", group: "History", label: canUndo ? "Undo" : "Undo (nothing to undo)", shortcut: [mod, "Z"], icon: <UndoIcon size={15} />, run: () => dispatch({ type: "UNDO" }) },
       { id: "redo", group: "History", label: canRedo ? "Redo" : "Redo (nothing to redo)", shortcut: ["⇧", mod, "Z"], icon: <RedoIcon size={15} />, run: () => dispatch({ type: "REDO" }) },
@@ -195,9 +189,7 @@ export function useEditorCommands({
     onPrint,
     onNew,
     onOpenDrafts,
-    templatesOpen,
-    onToggleTemplates,
-    setupOpen,
-    onToggleSetup,
+    onOpenDesigns,
+    onOpenSettings,
   ])
 }

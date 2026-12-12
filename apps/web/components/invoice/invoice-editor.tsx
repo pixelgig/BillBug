@@ -12,12 +12,13 @@ import {
 } from "@/components/invoice/invoice-context"
 import { DraftDialog } from "@/components/invoice/draft-dialog"
 import { CommandPalette } from "@/components/invoice/command-palette"
-import { useModKey, usePersistedFlag } from "@/components/invoice/editor-ui"
-import { InspectorDrawer, SetupRail, TemplateRail } from "@/components/invoice/inspector-panel"
+import { useModKey } from "@/components/invoice/editor-ui"
+import { InspectorDrawer } from "@/components/invoice/inspector-panel"
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
 import { useEditorCommands } from "@/components/invoice/use-editor-commands"
-import { Toolbar, type EditorMode } from "@/components/invoice/toolbar"
+import { DesignGallery } from "@/components/invoice/design-gallery"
+import { DownloadHeader, Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
@@ -38,10 +39,7 @@ function EditorWorkspace() {
   const [mode, setMode] = React.useState<EditorMode>("edit")
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [draftsOpen, setDraftsOpen] = React.useState(false)
-  // Two rails, each remembered per browser. Templates starts closed: you pick
-  // one once, while setup is worked on throughout.
-  const [templatesOpen, setTemplatesOpen] = usePersistedFlag("billy_editor_rail_templates", false)
-  const [setupOpen, setSetupOpen] = usePersistedFlag("billy_editor_rail_setup", true)
+  const [designsOpen, setDesignsOpen] = React.useState(false)
   const [confirmNew, setConfirmNew] = React.useState(false)
   const [exporting, setExporting] = React.useState(false)
   const [printing, setPrinting] = React.useState(false)
@@ -135,15 +133,13 @@ function EditorWorkspace() {
     onPrint: handlePrint,
     onNew: openNewConfirm,
     onOpenDrafts: openDrafts,
-    templatesOpen,
-    onToggleTemplates: () => setTemplatesOpen(!templatesOpen),
-    setupOpen,
-    onToggleSetup: () => setSetupOpen(!setupOpen),
+    onOpenDesigns: () => setDesignsOpen(true),
+    onOpenSettings: () => setSettingsOpen(true),
   })
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (draftsOpen || !(event.metaKey || event.ctrlKey) || event.altKey) return
+      if (draftsOpen || designsOpen || settingsOpen || !(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
 
       // ⌘K works everywhere, even mid-edit, so it's always one chord away.
@@ -170,7 +166,7 @@ function EditorWorkspace() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [dispatch, draftsOpen])
+  }, [dispatch, draftsOpen, designsOpen, settingsOpen])
 
   return (
     <div
@@ -193,16 +189,16 @@ function EditorWorkspace() {
         "--invoice-font": template.cssFontFamily,
       } as React.CSSProperties}
     >
+      <DownloadHeader onExport={() => void handleExport()} exporting={exporting} />
       <Toolbar
         mode={mode}
         onModeChange={setMode}
         onOpenSettings={() => setSettingsOpen(true)}
         onNew={() => setConfirmNew(true)}
-        onExport={() => void handleExport()}
+        onOpenDesigns={() => setDesignsOpen(true)}
         onPrint={handlePrint}
         onOpenCommands={() => setPaletteOpen(true)}
         onOpenDrafts={openDrafts}
-        exporting={exporting}
       />
 
       {saveError && (
@@ -215,10 +211,10 @@ function EditorWorkspace() {
       )}
 
       <div className="flex min-h-0 flex-1">
-        <TemplateRail collapsed={!templatesOpen} onToggle={(next) => setTemplatesOpen(!next)} />
         <InvoiceCanvas mode={mode} />
-        <SetupRail collapsed={!setupOpen} onToggle={(next) => setSetupOpen(!next)} />
       </div>
+
+      {designsOpen && <DesignGallery onClose={() => setDesignsOpen(false)} />}
 
       {settingsOpen && <InspectorDrawer onClose={closeSettings} />}
 
