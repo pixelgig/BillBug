@@ -5,13 +5,16 @@ import * as React from "react"
 import { EditableText } from "@/components/invoice/editable-text"
 import { StampUpload } from "@/components/invoice/stamp-upload"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
-import { useBlankForm } from "@/components/invoice/render-mode"
+import { useBlankForm, useReadOnly } from "@/components/invoice/render-mode"
 
 export function FooterSection({ signatureLine = false }: { signatureLine?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const blankForm = useBlankForm()
+  const readOnly = useReadOnly()
   const seller = state.businessName.trim()
+  const showSignatureArea = signatureLine || state.options.showDigitalStamp
+  const signatory = <p className="text-right text-xs text-[var(--invoice-muted)]">Authorised Signatory</p>
 
   return (
     <section data-break-block className="footer-section space-y-4 border-t border-[var(--invoice-border)] pt-5">
@@ -81,23 +84,26 @@ export function FooterSection({ signatureLine = false }: { signatureLine?: boole
           )}
         </div>
         <div className="footer-stamp flex flex-col items-end justify-end gap-3">
-          {(signatureLine || state.options.showDigitalStamp) && seller && (
-            <p className="footer-seller text-right text-sm font-semibold text-[var(--invoice-ink)]">{seller}</p>
-          )}
-          {state.options.showDigitalStamp && (
-            <StampUpload
-              stampUrl={state.stampUrl}
-              onChange={(value) =>
-                dispatch({ type: "SET_STAMP", value })
-              }
-            />
+          {showSignatureArea && (
+            <>
+              {(seller || !readOnly) && (
+                <p className="footer-seller text-right text-sm font-semibold text-[var(--invoice-ink)]">For {seller || "Your Company"}</p>
+              )}
+              {signatureLine && blankForm && <div className="invoice-form-signature" aria-hidden />}
+              {state.options.showDigitalStamp ? (
+                <StampUpload
+                  stampUrl={state.stampUrl}
+                  onChange={value => dispatch({ type: "SET_STAMP", value })}
+                  caption={signatory}
+                />
+              ) : signatory}
+            </>
           )}
           {state.options.showReverseCharge && (
             <p className="text-xs font-medium text-[var(--invoice-subtle)]">
               {state.reverseChargeLabel}
             </p>
           )}
-          {signatureLine && blankForm && <div className="invoice-form-signature" aria-hidden />}
         </div>
       </div>
     </section>
