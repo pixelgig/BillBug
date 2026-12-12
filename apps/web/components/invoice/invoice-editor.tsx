@@ -18,7 +18,7 @@ import { InvoicePage } from "@/components/invoice/invoice-page"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
 import { useEditorCommands } from "@/components/invoice/use-editor-commands"
 import { DesignGallery } from "@/components/invoice/design-gallery"
-import { DownloadHeader, Toolbar, type EditorMode } from "@/components/invoice/toolbar"
+import { EditorHeader, Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
 import { exportInvoicePdf } from "@/lib/pdf/client-export"
@@ -189,14 +189,19 @@ function EditorWorkspace() {
         "--invoice-font": template.cssFontFamily,
       } as React.CSSProperties}
     >
-      <DownloadHeader onExport={() => void handleExport()} exporting={exporting} />
+      <EditorHeader
+        mode={mode}
+        onModeChange={setMode}
+        onNew={openNewConfirm}
+        onExport={() => void handleExport()}
+        onPrint={handlePrint}
+        exporting={exporting}
+      />
       <Toolbar
         mode={mode}
         onModeChange={setMode}
         onOpenSettings={() => setSettingsOpen(true)}
-        onNew={() => setConfirmNew(true)}
         onOpenDesigns={() => setDesignsOpen(true)}
-        onPrint={handlePrint}
         onOpenCommands={() => setPaletteOpen(true)}
         onOpenDrafts={openDrafts}
       />

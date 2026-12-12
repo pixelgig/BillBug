@@ -1,24 +1,57 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { DropdownMenu } from "radix-ui"
 import { Brand } from "@/components/brand"
 import { useModKey } from "@/components/invoice/editor-ui"
-import { useInvoiceDispatch, useInvoiceHistory, useInvoiceState } from "@/components/invoice/invoice-context"
+import { useInvoiceDispatch, useInvoiceHistory } from "@/components/invoice/invoice-context"
 import {
-  EyeIcon, FileDownIcon, FilePlusIcon, FileTextIcon, LayoutGridIcon, PencilIcon,
+  ChevronDownIcon, EyeIcon, FileDownIcon, FilePlusIcon, FileTextIcon, LayoutGridIcon, PencilIcon,
   RedoIcon, SearchIcon, SlidersIcon, SpinnerIcon, UndoIcon,
 } from "@/components/icons/rune"
 
 export type EditorMode = "edit" | "preview"
 
-export function DownloadHeader({ onExport, exporting }: { onExport: () => void; exporting: boolean }) {
+export function EditorHeader({ mode, onModeChange, onNew, onExport, onPrint, exporting }: {
+  mode: EditorMode
+  onModeChange: (mode: EditorMode) => void
+  onNew: () => void
+  onExport: () => void
+  onPrint: () => void
+  exporting: boolean
+}) {
   const Icon = exporting ? SpinnerIcon : FileDownIcon
   return (
-    <header className="ed-download-header ed-chrome editor-chrome">
-      <button type="button" className="ed-download-button" disabled={exporting} onClick={onExport}>
-        <Icon size={17} className={exporting ? "animate-spin" : undefined} aria-hidden />
-        {exporting ? "Preparing PDF…" : "Download PDF"}
-      </button>
+    <header className="ed-action-header ed-chrome editor-chrome">
+      <Brand size="sm" href="/" />
+      <div className="ed-header-actions">
+        <button type="button" className="ed-btn ed-btn--secondary" onClick={onNew} aria-label="New invoice">
+          <FilePlusIcon size={16} aria-hidden />
+          <span>New<span className="ed-new-invoice-label"> invoice</span></span>
+        </button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <button type="button" className="ed-download-button" aria-label="Invoice output">
+              <Icon size={17} className={exporting ? "animate-spin" : undefined} aria-hidden />
+              {exporting ? "Preparing…" : "Export"}
+              <ChevronDownIcon size={14} aria-hidden />
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={8} className="ed-output-menu editor-chrome" aria-label="Invoice output">
+              <DropdownMenu.Item className="ed-output-item" disabled={exporting} onSelect={onExport}>
+                <FileDownIcon size={17} aria-hidden /> Download PDF
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className="ed-output-item" onSelect={onPrint}>
+                <FileTextIcon size={17} aria-hidden /> Print
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className="ed-output-item" onSelect={() => onModeChange(mode === "preview" ? "edit" : "preview")}>
+                <EyeIcon size={17} aria-hidden /> {mode === "preview" ? "Exit preview" : "Preview"}
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
     </header>
   )
 }
@@ -41,18 +74,15 @@ function DockButton({ label, children, onClick, pressed, disabled, title, id }: 
 }
 
 export function Toolbar({
-  mode, onModeChange, onOpenDesigns, onOpenSettings, onNew, onPrint, onOpenCommands, onOpenDrafts,
+  mode, onModeChange, onOpenDesigns, onOpenSettings, onOpenCommands, onOpenDrafts,
 }: {
   mode: EditorMode
   onModeChange: (mode: EditorMode) => void
   onOpenDesigns: () => void
   onOpenSettings: () => void
-  onNew: () => void
-  onPrint: () => void
   onOpenCommands: () => void
   onOpenDrafts: () => void
 }) {
-  const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const { canUndo, canRedo } = useInvoiceHistory()
   const mod = useModKey()
@@ -63,17 +93,10 @@ export function Toolbar({
         <DockButton label="Designs" id="invoice-designs-button" onClick={onOpenDesigns}><LayoutGridIcon size={21} aria-hidden /></DockButton>
         <DockButton label="Details" onClick={onOpenSettings}><SlidersIcon size={21} aria-hidden /></DockButton>
         <DockButton label="Edit" onClick={() => onModeChange("edit")} pressed={mode === "edit"}><PencilIcon size={21} aria-hidden /></DockButton>
-        <DockButton label="Preview" onClick={() => onModeChange("preview")} pressed={mode === "preview"}><EyeIcon size={21} aria-hidden /></DockButton>
+        <DockButton label="Commands" title={`Search commands (${mod} K)`} onClick={onOpenCommands}><SearchIcon size={21} aria-hidden /></DockButton>
         <DockButton label="AI / Drafts" id="invoice-drafts-button" onClick={onOpenDrafts}><FileTextIcon size={21} aria-hidden /></DockButton>
-        <DockButton label="New" title="Start a new invoice" onClick={onNew}><FilePlusIcon size={21} aria-hidden /></DockButton>
         <DockButton label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={() => dispatch({ type: "UNDO" })}><UndoIcon size={21} aria-hidden /></DockButton>
         <DockButton label="Redo" title={`Redo (⇧ ${mod} Z)`} disabled={!canRedo} onClick={() => dispatch({ type: "REDO" })}><RedoIcon size={21} aria-hidden /></DockButton>
-        <DockButton label="Print" title={`Print invoice (${mod} P)`} onClick={onPrint}><FileDownIcon size={21} aria-hidden /></DockButton>
-        <DockButton label="Commands" title={`Search commands (${mod} K)`} onClick={onOpenCommands}><SearchIcon size={21} aria-hidden /></DockButton>
-        <div className="ed-dock-identity" title="Local draft. Clearing browser data can remove it.">
-          <Brand size="sm" />
-          <span>{state.invoiceNumber || "Untitled"}{state.clientName && ` · ${state.clientName}`}</span>
-        </div>
       </div>
     </nav>
   )
