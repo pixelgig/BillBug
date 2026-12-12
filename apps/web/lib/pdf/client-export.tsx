@@ -16,7 +16,7 @@ import { createRoot } from "react-dom/client"
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { InvoiceStateProvider } from "@/components/invoice/invoice-context"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
-import { createBlankTemplateInvoice, getTemplate, getTemplateStyles, normalizeInvoiceImage } from "@billy/invoice-core"
+import { getTemplateStyles, normalizeInvoiceImage } from "@billy/invoice-core"
 import type { InvoiceData } from "@billy/invoice-core"
 
 // A4 at 96dpi in CSS pixels, and the on-screen gap between stacked sheets.
@@ -116,7 +116,7 @@ function computePageRects(stackEl: HTMLElement, canvasEl: HTMLElement): PageRect
  * Render `data` off-screen, capture it, and return the finished jsPDF document.
  * Isolated so callers can either save it or hand it elsewhere.
  */
-export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false } = {}) {
+export async function renderInvoiceToPdf(data: InvoiceData) {
   const htmlToImage = await import("html-to-image")
   const { jsPDF } = await import("jspdf")
 
@@ -169,8 +169,8 @@ export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false 
     flushSync(() => {
       root.render(
         <InvoiceStateProvider data={inlined}>
-          <RenderModeProvider readOnly blankForm={blankForm}>
-            <InvoicePage paginatePages={!blankForm} />
+          <RenderModeProvider readOnly>
+            <InvoicePage />
           </RenderModeProvider>
         </InvoiceStateProvider>,
       )
@@ -259,19 +259,12 @@ export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false 
     })
 
     const [first, ...rest] = pages
-    const pageHeight = blankForm ? PAGE_H * PX_TO_PT : first.heightPt
     const pdf = new jsPDF({
       unit: "pt",
-      format: [first.widthPt, pageHeight],
+      format: [first.widthPt, first.heightPt],
       orientation: "portrait",
       compress: true,
     })
-    if (blankForm) {
-      const scale = Math.min(1, pageHeight / first.heightPt)
-      const imageWidth = first.widthPt * scale
-      pdf.addImage(first.dataUrl, "PNG", (first.widthPt - imageWidth) / 2, 0, imageWidth, first.heightPt * scale)
-      return pdf
-    }
     pdf.addImage(first.dataUrl, "PNG", 0, 0, first.widthPt, first.heightPt)
     for (const page of rest) {
       pdf.addPage([page.widthPt, page.heightPt], "portrait")
@@ -296,10 +289,4 @@ export async function exportInvoicePdf(data: InvoiceData) {
   const pdf = await renderInvoiceToPdf(data)
   const fileName = `invoice-${sanitizeFileName(data.invoiceNumber) || "export"}.pdf`
   pdf.save(fileName)
-}
-
-export async function exportBlankTemplatePdf(templateId: string) {
-  const template = getTemplate(templateId)
-  const pdf = await renderInvoiceToPdf(createBlankTemplateInvoice(template.id), { blankForm: true })
-  pdf.save(`billbug-${template.id}-blank.pdf`)
 }

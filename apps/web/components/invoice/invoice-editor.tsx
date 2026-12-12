@@ -21,7 +21,7 @@ import { DesignGallery } from "@/components/invoice/design-gallery"
 import { EditorHeader, Toolbar, type EditorMode } from "@/components/invoice/toolbar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useToast } from "@/components/ui/toast"
-import { exportBlankTemplatePdf, exportInvoicePdf } from "@/lib/pdf/client-export"
+import { exportInvoicePdf } from "@/lib/pdf/client-export"
 import { createDraftDocument, getTemplate, type InvoiceData } from "@billy/invoice-core"
 
 function isEditableTarget(target: EventTarget | null) {
@@ -69,7 +69,7 @@ function EditorWorkspace() {
 
   const handlePrint = React.useCallback(() => window.print(), [])
 
-  const handleExport = React.useCallback(async (blankTemplate = false) => {
+  const handleExport = React.useCallback(async () => {
     if (exportingRef.current) return
     if (document.activeElement instanceof HTMLElement) {
       // Commit any field that's mid-edit before we snapshot the state.
@@ -81,8 +81,7 @@ function EditorWorkspace() {
 
     const data = stateRef.current
     try {
-      if (blankTemplate) await exportBlankTemplatePdf(data.templateId)
-      else await exportInvoicePdf(data)
+      await exportInvoicePdf(data)
       toast("PDF downloaded")
     } catch (error) {
       console.error("PDF export failed:", error)
@@ -195,7 +194,6 @@ function EditorWorkspace() {
         onModeChange={setMode}
         onNew={openNewConfirm}
         onExport={() => void handleExport()}
-        onExportBlank={() => void handleExport(true)}
         onPrint={handlePrint}
         exporting={exporting}
       />
