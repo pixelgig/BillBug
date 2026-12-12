@@ -44,6 +44,7 @@ export const invoiceChanges = z.object({
   gstin: text.optional(),
   clientName: text,
   clientAddress: text.optional(),
+  shippingAddress: text.optional(),
   clientEmail: text.optional(),
   clientGstin: text.optional(),
   invoiceDate: z.union([z.iso.date(), z.literal("")]).optional(),

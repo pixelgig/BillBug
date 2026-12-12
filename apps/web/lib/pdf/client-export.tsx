@@ -16,7 +16,7 @@ import { createRoot } from "react-dom/client"
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { InvoiceStateProvider } from "@/components/invoice/invoice-context"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
-import { getTemplateStyles, normalizeInvoiceImage } from "@billy/invoice-core"
+import { createBlankTemplateInvoice, getTemplate, getTemplateStyles, normalizeInvoiceImage } from "@billy/invoice-core"
 import type { InvoiceData } from "@billy/invoice-core"
 
 // A4 at 96dpi in CSS pixels, and the on-screen gap between stacked sheets.
@@ -116,7 +116,7 @@ function computePageRects(stackEl: HTMLElement, canvasEl: HTMLElement): PageRect
  * Render `data` off-screen, capture it, and return the finished jsPDF document.
  * Isolated so callers can either save it or hand it elsewhere.
  */
-export async function renderInvoiceToPdf(data: InvoiceData) {
+export async function renderInvoiceToPdf(data: InvoiceData, { blankForm = false } = {}) {
   const htmlToImage = await import("html-to-image")
   const { jsPDF } = await import("jspdf")
 
@@ -169,7 +169,7 @@ export async function renderInvoiceToPdf(data: InvoiceData) {
     flushSync(() => {
       root.render(
         <InvoiceStateProvider data={inlined}>
-          <RenderModeProvider readOnly>
+          <RenderModeProvider readOnly blankForm={blankForm}>
             <InvoicePage />
           </RenderModeProvider>
         </InvoiceStateProvider>,
@@ -289,4 +289,10 @@ export async function exportInvoicePdf(data: InvoiceData) {
   const pdf = await renderInvoiceToPdf(data)
   const fileName = `invoice-${sanitizeFileName(data.invoiceNumber) || "export"}.pdf`
   pdf.save(fileName)
+}
+
+export async function exportBlankTemplatePdf(templateId: string) {
+  const template = getTemplate(templateId)
+  const pdf = await renderInvoiceToPdf(createBlankTemplateInvoice(template.id), { blankForm: true })
+  pdf.save(`billbug-${template.id}-blank.pdf`)
 }

@@ -36,6 +36,7 @@ export interface InvoiceData {
   clientAddress: string
   clientEmail: string
   clientGstin?: string
+  shippingAddress?: string
   placeOfSupply?: string
   taxInclusive?: boolean
   reverseCharge?: boolean

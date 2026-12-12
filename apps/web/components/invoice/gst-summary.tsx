@@ -1,10 +1,12 @@
 import { calculateTotals, formatCurrency, localTaxName, taxMode, type LineItem } from "@billy/invoice-core"
 import { useInvoiceState } from "@/components/invoice/invoice-context"
+import { useBlankForm } from "@/components/invoice/render-mode"
 
 export function GstSummary() {
   const invoice = useInvoiceState()
+  const blankForm = useBlankForm()
   const mode = taxMode(invoice)
-  if (mode === "standard" || !invoice.options.showHSNCode || !invoice.lineItems.length) return null
+  if (mode === "standard" || !invoice.options.showHSNCode || (!blankForm && !invoice.lineItems.length)) return null
 
   const groups = new Map<string, LineItem[]>()
   for (const item of invoice.lineItems) {
@@ -30,6 +32,11 @@ export function GstSummary() {
         ) : <span role="columnheader">IGST</span>}
         <span role="columnheader">Total GST</span>
       </div>
+      {blankForm && (
+        <div role="row" className="invoice-blank-tax-row" data-break-block>
+          {Array.from({ length: intraState ? 5 : 4 }, (_, index) => <span role="cell" key={index} />)}
+        </div>
+      )}
       {Array.from(groups, ([code, lineItems]) => {
         const totals = calculateTotals({ ...invoice, lineItems })
         return (

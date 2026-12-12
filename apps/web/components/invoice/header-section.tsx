@@ -6,10 +6,12 @@ import { taxMode } from "@billy/invoice-core"
 import { EditableText } from "@/components/invoice/editable-text"
 import { LogoUpload } from "@/components/invoice/logo-upload"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
+import { useBlankForm } from "@/components/invoice/render-mode"
 
 export function HeaderSection({ breakable = true }: { breakable?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
+  const blankForm = useBlankForm()
 
   return (
     <section data-break-block={breakable ? "" : undefined} className="header-section flex flex-col gap-4 border-b border-[var(--invoice-border)] pb-4 md:flex-row md:items-start md:justify-between">
@@ -23,6 +25,7 @@ export function HeaderSection({ breakable = true }: { breakable?: boolean }) {
           onChange={(value) => dispatch({ type: "SET_LOGO", value })}
         />
         <div className="header-company flex flex-col space-y-2">
+          {blankForm && <p className="company-name">Seller</p>}
           <div>
             <EditableText
               value={state.businessName}

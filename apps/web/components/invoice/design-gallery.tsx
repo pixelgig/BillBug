@@ -2,47 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Dialog } from "radix-ui"
-import { createDefaultInvoice, getTemplateStyles, gstinCheckChar, TEMPLATES, type InvoiceData, type Template } from "@billy/invoice-core"
+import { createBlankTemplateInvoice, getTemplateStyles, TEMPLATES, type Template } from "@billy/invoice-core"
 import { CheckIcon, SearchIcon, XIcon } from "@/components/icons/rune"
 import { InvoiceStateProvider, useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
-
-const sampleInvoice = createDefaultInvoice(new Date("2026-12-12T12:00:00Z"))
-
-const sampleSellerGstin = "07ZZZZZ0000Z1Z"
-const sampleBuyerGstin = "08ZZZZZ0000Z1Z"
-const tradeSample: InvoiceData = {
-  ...sampleInvoice,
-  invoiceNumber: "DEMO-0042",
-  businessName: "Paper Comet Works",
-  businessTagline: "Packaging supplies",
-  businessAddress: "14 Imaginary Lane\nNew Delhi, Delhi",
-  gstin: sampleSellerGstin + gstinCheckChar(sampleSellerGstin),
-  clientName: "Orchard Kite Studio",
-  clientAddress: "8 Demo Crescent\nJaipur, Rajasthan",
-  clientGstin: sampleBuyerGstin + gstinCheckChar(sampleBuyerGstin),
-  placeOfSupply: "08",
-  poNumber: "DEMO-018",
-  lineItems: [
-    { id: "sample-box", description: "Fold-flat shipping cartons", hsnCode: "481910", quantity: 120, unit: "pcs", rate: 28, gstRate: 18 },
-    { id: "sample-paper", description: "Botanical packing paper", hsnCode: "480431", quantity: 20, unit: "rolls", rate: 180, gstRate: 12 },
-    { id: "sample-sleeve", description: "Kraft sample sleeves", hsnCode: "481910", quantity: 80, unit: "pcs", rate: 12, gstRate: 18 },
-  ],
-  notes: "Quote the invoice number with your payment.",
-  paymentTerms: "Due within 7 days by bank transfer.",
-  bankName: "Example Demo Bank",
-  bankAccount: "000000000001",
-  bankIfsc: "DEMO0000000",
-  options: {
-    ...sampleInvoice.options,
-    showCGST: false,
-    showSGST: false,
-    showIGST: true,
-    showPONumber: true,
-    showBankDetails: true,
-  },
-}
 
 function DesignPreview({ template }: { template: Template }) {
   const frame = useRef<HTMLDivElement>(null)
@@ -62,8 +26,8 @@ function DesignPreview({ template }: { template: Template }) {
         <div className="ed-design-paper" ref={(element) => {
           if (element) element.style.cssText = getTemplateStyles(template.id)
         }}>
-          <InvoiceStateProvider data={{ ...(template.invoiceForm ? tradeSample : sampleInvoice), templateId: template.id }}>
-            <RenderModeProvider readOnly>
+          <InvoiceStateProvider data={createBlankTemplateInvoice(template.id)}>
+            <RenderModeProvider readOnly blankForm>
               <InvoicePage paginatePages={false} style={{ transform: `scale(${width / 794})`, transformOrigin: "top left" }} />
             </RenderModeProvider>
           </InvoiceStateProvider>
@@ -94,7 +58,7 @@ export function DesignGallery({ onClose }: { onClose: () => void }) {
             <Dialog.Close asChild>
               <button type="button" className="ed-design-close" aria-label="Close designs"><XIcon size={20} aria-hidden /></button>
             </Dialog.Close>
-            <Dialog.Description>Previews use sample data. Choosing a design keeps your invoice details.</Dialog.Description>
+            <Dialog.Description>Previews show blank forms. Choosing a design keeps your invoice details.</Dialog.Description>
             <label className="ed-design-search">
               <SearchIcon size={19} aria-hidden />
               <input aria-label="Search designs" placeholder="Search designs…" value={query} onChange={(event) => setQuery(event.target.value)} />

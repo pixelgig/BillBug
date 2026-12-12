@@ -12,11 +12,12 @@ import {
 
 export type EditorMode = "edit" | "preview"
 
-export function EditorHeader({ mode, onModeChange, onNew, onExport, onPrint, exporting }: {
+export function EditorHeader({ mode, onModeChange, onNew, onExport, onExportBlank, onPrint, exporting }: {
   mode: EditorMode
   onModeChange: (mode: EditorMode) => void
   onNew: () => void
   onExport: () => void
+  onExportBlank: () => void
   onPrint: () => void
   exporting: boolean
 }) {
@@ -41,6 +42,9 @@ export function EditorHeader({ mode, onModeChange, onNew, onExport, onPrint, exp
             <DropdownMenu.Content align="end" sideOffset={8} className="ed-output-menu editor-chrome" aria-label="Invoice output">
               <DropdownMenu.Item className="ed-output-item" disabled={exporting} onSelect={onExport}>
                 <FileDownIcon size={17} aria-hidden /> Download PDF
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className="ed-output-item" disabled={exporting} onSelect={onExportBlank}>
+                <FileDownIcon size={17} aria-hidden /> Download blank template
               </DropdownMenu.Item>
               <DropdownMenu.Item className="ed-output-item" onSelect={onPrint}>
                 <FileTextIcon size={17} aria-hidden /> Print

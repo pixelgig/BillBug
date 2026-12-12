@@ -3,7 +3,7 @@
 import * as React from "react"
 import { getTemplate, taxMode } from "@billy/invoice-core"
 
-import { ClientSection } from "@/components/invoice/client-section"
+import { ClientSection, ShipToSection } from "@/components/invoice/client-section"
 import { FooterSection } from "@/components/invoice/footer-section"
 import { HeaderSection } from "@/components/invoice/header-section"
 import { GstSummary } from "@/components/invoice/gst-summary"
@@ -11,6 +11,7 @@ import { LineItemsTable } from "@/components/invoice/line-items-table"
 import { MetaSection } from "@/components/invoice/meta-section"
 import { TotalsSection } from "@/components/invoice/totals-section"
 import { useInvoiceState } from "@/components/invoice/invoice-context"
+import { useBlankForm } from "@/components/invoice/render-mode"
 
 // A4 at 96dpi, in CSS pixels. Matches the dimensions used by the canvas/preview
 // scalers and the React-PDF page size.
@@ -61,6 +62,15 @@ export const InvoicePage = React.forwardRef<
   const template = getTemplate(state.templateId)
   const layout = template.layoutId ?? template.id
   const form = template.invoiceForm
+  const blankForm = useBlankForm()
+  const stackedParties = form === "ledger" || form === "consignment"
+  const boxedParties = form === "dispatch" || form === "merchant" || form === "transport"
+  const showGstSummary = form && form !== "dispatch" && form !== "boxed"
+  const title = form && (
+    <h1 className="invoice-form-title" data-break-block>
+      {taxMode(state) === "standard" ? "Invoice" : "Tax invoice"}
+    </h1>
+  )
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const lastSig = React.useRef<string>("")
   const [pageCount, setPageCount] = React.useState(1)
@@ -195,6 +205,7 @@ export const InvoicePage = React.forwardRef<
         className="invoice-canvas shrink-0 px-10 py-12"
         data-template={layout}
         data-invoice-form={form}
+        data-blank-form={blankForm ? "" : undefined}
         data-multipage={multiPage ? "true" : undefined}
         style={{
           position: "relative",
@@ -204,31 +215,35 @@ export const InvoicePage = React.forwardRef<
         }}
       >
         <div className={form ? "invoice-canvas-inner" : "invoice-canvas-inner space-y-4"}>
-          {form && (
-            <h1 className="invoice-form-title" data-break-block>
-              {taxMode(state) === "standard" ? "Invoice" : "Tax invoice"}
-            </h1>
-          )}
-          {form === "ledger" ? (
+          {form !== "transport" && title}
+          {stackedParties ? (
             <div className="invoice-form-parties" data-break-block>
               <div>
                 <HeaderSection breakable={false} />
-                <ClientSection breakable={false} />
+                <ShipToSection breakable={false} showField={form === "consignment"} />
+                <ClientSection breakable={false} includeShipping={false} />
               </div>
               <MetaSection breakable={false} />
             </div>
           ) : (
             <>
               <HeaderSection />
-              {form === "dispatch" ? (
+              {form === "transport" && title}
+              {boxedParties ? (
                 <div className="invoice-form-parties" data-break-block>
-                  <ClientSection breakable={false} />
+                  <ClientSection breakable={false} includeShipping={form !== "transport"} />
+                  {form === "transport" && <ShipToSection breakable={false} showField />}
                   <MetaSection breakable={false} />
                 </div>
               ) : form ? (
                 <>
                   <MetaSection />
-                  <ClientSection />
+                  {form === "letterhead" ? (
+                    <div className="invoice-form-parties" data-break-block>
+                      <ClientSection breakable={false} includeShipping={false} />
+                      <ShipToSection breakable={false} showField />
+                    </div>
+                  ) : <ClientSection />}
                 </>
               ) : (
                 <>
@@ -240,7 +255,7 @@ export const InvoicePage = React.forwardRef<
           )}
           <LineItemsTable numbered={!!form} />
           <TotalsSection />
-          {(form === "ledger" || form === "letterhead") && <GstSummary />}
+          {showGstSummary && <GstSummary />}
           <FooterSection signatureLine={!!form} />
         </div>
       </section>

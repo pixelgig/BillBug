@@ -10,7 +10,7 @@ export interface Template {
   cssFontFamily: string
   colors: ThemeColors
   layoutId?: string
-  invoiceForm?: "ledger" | "letterhead" | "dispatch" | "boxed"
+  invoiceForm?: "ledger" | "letterhead" | "dispatch" | "boxed" | "merchant" | "transport" | "consignment"
 }
 
 export const TEMPLATES: Template[] = [
@@ -153,6 +153,33 @@ for (const { id, name, description, invoiceForm, accent, border, secondary } of 
     accent: "#214e77",
     border: "#839fb8",
     secondary: "#e9f1f9",
+  },
+  {
+    id: "merchant-tax-form",
+    name: "Merchant Tax Form",
+    description: "Centered seller masthead, paired buyer and invoice details, and a ruled GST summary",
+    invoiceForm: "merchant",
+    accent: "#24533d",
+    border: "#93a79a",
+    secondary: "#edf3ee",
+  },
+  {
+    id: "transport-tax-form",
+    name: "Transport Tax Form",
+    description: "Seller masthead over separate bill-to, ship-to and invoice reference columns",
+    invoiceForm: "transport",
+    accent: "#783038",
+    border: "#a59496",
+    secondary: "#f5eeee",
+  },
+  {
+    id: "consignment-ledger",
+    name: "Consignment Ledger",
+    description: "Consignee and buyer stacked under the seller, with a parallel invoice grid and GST summary",
+    invoiceForm: "consignment",
+    accent: "#303944",
+    border: "#98a1ab",
+    secondary: "#eef1f4",
   },
 ] as const) {
   TEMPLATES.push({

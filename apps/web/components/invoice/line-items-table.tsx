@@ -5,7 +5,7 @@ import * as React from "react"
 import { EditableNumber } from "@/components/invoice/editable-number"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
-import { useReadOnly } from "@/components/invoice/render-mode"
+import { useBlankForm, useReadOnly } from "@/components/invoice/render-mode"
 import { calculateLineItemAmount, formatCurrency, taxMode } from "@billy/invoice-core"
 import { Button } from "@/components/ui/button"
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, TrashIcon } from "@/components/icons/rune"
@@ -14,6 +14,7 @@ export function LineItemsTable({ numbered = false }: { numbered?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
   const readOnly = useReadOnly()
+  const blankForm = useBlankForm()
   const showHSN = state.options.showHSNCode
   const columns = readOnly
     ? showHSN ? "grid-cols-[2fr_0.8fr_0.6fr_0.8fr_0.8fr]" : "grid-cols-[2fr_0.6fr_0.8fr_0.8fr]"
@@ -34,12 +35,28 @@ export function LineItemsTable({ numbered = false }: { numbered?: boolean }) {
         <span>Description</span>
         {showHSN && <span>HSN/SAC</span>}
         <span className="text-right">Qty</span>
+        {numbered && <span>Unit</span>}
         <span className="text-right">Rate</span>
         <span className="text-right">Amount</span>
       </div>
       <div className="line-items-body space-y-3">
+        {blankForm && Array.from({ length: 4 }, (_, row) => (
+          <div key={row} className={`line-item-row invoice-blank-row grid ${columns}`} data-break-block aria-hidden>
+            {Array.from({ length: 4 + Number(showHSN) + (numbered ? 2 : 0) }, (_, cell) => <span key={cell} />)}
+          </div>
+        ))}
         {state.lineItems.map((item, index) => {
           const amount = calculateLineItemAmount(item)
+          const unit = (
+            <EditableText
+              displayAs="div"
+              value={item.unit ?? ""}
+              onCommit={(value) => dispatch({ type: "UPDATE_LINE_ITEM", id: item.id, field: "unit", value })}
+              ariaLabel="Unit"
+              placeholder="Unit"
+              className="block break-words text-xs text-[var(--invoice-muted)]"
+            />
+          )
 
           return (
             <div
@@ -92,15 +109,9 @@ export function LineItemsTable({ numbered = false }: { numbered?: boolean }) {
                   decimals={3}
                   className="justify-end text-sm"
                 />
-                <EditableText
-                  displayAs="div"
-                  value={item.unit ?? ""}
-                  onCommit={(value) => dispatch({ type: "UPDATE_LINE_ITEM", id: item.id, field: "unit", value })}
-                  ariaLabel="Unit"
-                  placeholder="Unit"
-                  className="block break-words text-xs text-[var(--invoice-muted)]"
-                />
+                {!numbered && unit}
               </div>
+              {numbered && <div>{unit}</div>}
               <EditableNumber
                 value={item.rate}
                 onCommit={(value) =>
