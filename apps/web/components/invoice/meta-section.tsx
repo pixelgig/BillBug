@@ -5,7 +5,7 @@ import * as React from "react"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
 
-export function MetaSection() {
+export function MetaSection({ breakable = true }: { breakable?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
 
@@ -13,7 +13,7 @@ export function MetaSection() {
 
   return (
     <section
-      data-break-block
+      data-break-block={breakable ? "" : undefined}
       className="meta-section grid gap-4 border-b border-[var(--invoice-border)] pb-4"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >

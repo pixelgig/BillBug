@@ -10,17 +10,19 @@ import * as React from "react"
  * for every template (the per-template styling lives in global CSS keyed on
  * the section class names, which both modes preserve).
  */
-const RenderModeContext = React.createContext<boolean>(false)
+const RenderModeContext = React.createContext({ readOnly: false, blankForm: false })
 
 export function RenderModeProvider({
   readOnly,
+  blankForm = false,
   children,
 }: {
   readOnly: boolean
+  blankForm?: boolean
   children: React.ReactNode
 }) {
   return (
-    <RenderModeContext.Provider value={readOnly}>
+    <RenderModeContext.Provider value={{ readOnly, blankForm }}>
       {children}
     </RenderModeContext.Provider>
   )
@@ -28,5 +30,9 @@ export function RenderModeProvider({
 
 /** Returns true when the invoice is being rendered as a static preview. */
 export function useReadOnly() {
-  return React.useContext(RenderModeContext)
+  return React.useContext(RenderModeContext).readOnly
+}
+
+export function useBlankForm() {
+  return React.useContext(RenderModeContext).blankForm
 }

@@ -5,13 +5,15 @@ import * as React from "react"
 import { stateLabel, taxMode } from "@billy/invoice-core"
 import { EditableText } from "@/components/invoice/editable-text"
 import { useInvoiceDispatch, useInvoiceState } from "@/components/invoice/invoice-context"
+import { useBlankForm } from "@/components/invoice/render-mode"
 
-export function ClientSection() {
+export function ClientSection({ breakable = true, includeShipping = true }: { breakable?: boolean; includeShipping?: boolean }) {
   const state = useInvoiceState()
   const dispatch = useInvoiceDispatch()
+  const blankForm = useBlankForm()
 
   return (
-    <section data-break-block className="client-section grid gap-4 border-b border-[var(--invoice-border)] pb-4 md:grid-cols-[140px_1fr]">
+    <section data-break-block={breakable ? "" : undefined} className="client-section grid gap-4 border-b border-[var(--invoice-border)] pb-4 md:grid-cols-[140px_1fr]">
       <div className="client-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">
         Bill To
       </div>
@@ -51,9 +53,31 @@ export function ClientSection() {
         </div>
         {taxMode(state)!=="standard" && <>
           <div><span className="text-xs">Recipient GSTIN: </span><EditableText value={state.clientGstin??""} onCommit={value=>dispatch({type:"UPDATE_FIELD",field:"clientGstin",value})} placeholder="GSTIN (if registered)" className="text-sm"/></div>
-          <div className="text-sm">Place of supply: {stateLabel(state.placeOfSupply??"")||"Not selected"}</div>
+          <div className="text-sm">Place of supply: {stateLabel(state.placeOfSupply ?? "") || (blankForm ? "" : "Not selected")}</div>
         </>}
+        {includeShipping && <ShipToSection breakable={false} />}
       </div>
+    </section>
+  )
+}
+
+export function ShipToSection({ breakable = true, showField = false }: { breakable?: boolean; showField?: boolean }) {
+  const { shippingAddress = "" } = useInvoiceState()
+  const dispatch = useInvoiceDispatch()
+  if (!showField && !shippingAddress.trim()) return null
+
+  return (
+    <section data-break-block={breakable ? "" : undefined} className="ship-to-section">
+      <p className="client-label text-xs font-semibold uppercase tracking-[0.25em] text-[var(--invoice-subtle)]">Ship to</p>
+      <EditableText
+        value={shippingAddress}
+        onCommit={(value) => dispatch({ type: "UPDATE_FIELD", field: "shippingAddress", value })}
+        placeholder="Consignee name and shipping address"
+        ariaLabel="Shipping address"
+        multiline
+        rows={3}
+        className="text-sm text-[var(--invoice-muted)]"
+      />
     </section>
   )
 }

@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
-import { useReadOnly } from "@/components/invoice/render-mode"
+import { useBlankForm, useReadOnly } from "@/components/invoice/render-mode"
 import { useFieldSheet } from "@/components/invoice/field-sheet"
 
 export interface EditableTextProps {
@@ -34,6 +34,7 @@ export function EditableText({
   displayValue,
 }: EditableTextProps) {
   const readOnly = useReadOnly()
+  const blankForm = useBlankForm()
   const sheet = useFieldSheet()
   // Stable identity so the sheet can say which field it is editing.
   const [owner] = React.useState(() => ({}))
@@ -140,7 +141,7 @@ export function EditableText({
   // fields render nothing: placeholders are prompts for the editor and must
   // never end up in the preview or the PDF.
   if (readOnly) {
-    if (isEmpty) return null
+    if (isEmpty) return blankForm ? <span className="invoice-blank-field" aria-hidden /> : null
     return (
       <DisplayTag
         className={cn("inline-block", multiline && "whitespace-pre-line", className)}

@@ -120,6 +120,24 @@ export function createBlankInvoice(): InvoiceData {
   }
 }
 
+/** Empty invoice values with common field labels enabled for a blank design. */
+export function createBlankTemplateInvoice(templateId: string): InvoiceData {
+  const invoice = createBlankInvoice()
+  return {
+    ...invoice,
+    templateId,
+    options: {
+      ...invoice.options,
+      showGSTIN: true,
+      showHSNCode: true,
+      showCGST: true,
+      showSGST: true,
+      showPONumber: true,
+      showBankDetails: true,
+    },
+  }
+}
+
 export function createLineItem(id: string): LineItem {
   return {
     id,

@@ -14,6 +14,7 @@ const STRING_FIELDS = [
   "clientAddress",
   "clientEmail",
   "clientGstin",
+  "shippingAddress",
   "placeOfSupply",
   "poNumber",
   "invoiceNumber",

@@ -1,15 +1,17 @@
 'use client'
 
 import * as React from "react"
-import { getTemplate } from "@billy/invoice-core"
+import { getTemplate, taxMode } from "@billy/invoice-core"
 
-import { ClientSection } from "@/components/invoice/client-section"
+import { ClientSection, ShipToSection } from "@/components/invoice/client-section"
 import { FooterSection } from "@/components/invoice/footer-section"
 import { HeaderSection } from "@/components/invoice/header-section"
+import { GstSummary } from "@/components/invoice/gst-summary"
 import { LineItemsTable } from "@/components/invoice/line-items-table"
 import { MetaSection } from "@/components/invoice/meta-section"
 import { TotalsSection } from "@/components/invoice/totals-section"
 import { useInvoiceState } from "@/components/invoice/invoice-context"
+import { useBlankForm } from "@/components/invoice/render-mode"
 
 // A4 at 96dpi, in CSS pixels. Matches the dimensions used by the canvas/preview
 // scalers and the React-PDF page size.
@@ -57,6 +59,18 @@ export const InvoicePage = React.forwardRef<
   { id?: string; style?: React.CSSProperties; paginatePages?: boolean }
 >(function InvoicePage({ id, style, paginatePages = true }, ref) {
   const state = useInvoiceState()
+  const template = getTemplate(state.templateId)
+  const layout = template.layoutId ?? template.id
+  const form = template.invoiceForm
+  const blankForm = useBlankForm()
+  const stackedParties = form === "ledger" || form === "consignment"
+  const boxedParties = form === "dispatch" || form === "merchant" || form === "transport"
+  const showGstSummary = form && form !== "dispatch" && form !== "boxed"
+  const title = form && (
+    <h1 className="invoice-form-title" data-break-block>
+      {taxMode(state) === "standard" ? "Invoice" : "Tax invoice"}
+    </h1>
+  )
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const lastSig = React.useRef<string>("")
   const [pageCount, setPageCount] = React.useState(1)
@@ -97,7 +111,7 @@ export const InvoicePage = React.forwardRef<
     // Block heights are independent of the push margins we inject, so they make
     // a stable signature: if nothing intrinsic changed, skip the work entirely.
     // This is what keeps the ResizeObserver from looping when we mutate margins.
-    const sig = blocks.map((b) => b.offsetHeight).join(",") + ":" + blocks.length
+    const sig = layout + ":" + blocks.map((b) => b.offsetHeight).join(",")
     if (sig === lastSig.current) return
     lastSig.current = sig
 
@@ -138,7 +152,7 @@ export const InvoicePage = React.forwardRef<
     const totalPages = Math.min(currentPage + 1, MAX_PAGES)
     setPaginatable(true)
     setPageCount((prev) => (prev === totalPages ? prev : totalPages))
-  }, [paginatePages])
+  }, [layout, paginatePages])
 
   // Recompute after every render (cheap — guarded by the signature) so edits,
   // added/removed rows and toggled fields all re-paginate.
@@ -166,7 +180,7 @@ export const InvoicePage = React.forwardRef<
   return (
     <div
       className="invoice-paper-stack"
-      data-template={getTemplate(state.templateId).layoutId ?? state.templateId}
+      data-template={layout}
       style={{ position: "relative", width: PAGE_W, height: stackHeight, ...style }}
     >
       {multiPage &&
@@ -189,7 +203,9 @@ export const InvoicePage = React.forwardRef<
         id={id}
         ref={setSectionRef}
         className="invoice-canvas shrink-0 px-10 py-12"
-        data-template={getTemplate(state.templateId).layoutId ?? state.templateId}
+        data-template={layout}
+        data-invoice-form={form}
+        data-blank-form={blankForm ? "" : undefined}
         data-multipage={multiPage ? "true" : undefined}
         style={{
           position: "relative",
@@ -198,13 +214,49 @@ export const InvoicePage = React.forwardRef<
           minHeight: multiPage ? stackHeight : PAGE_H,
         }}
       >
-        <div className="invoice-canvas-inner space-y-4">
-          <HeaderSection />
-          <ClientSection />
-          <MetaSection />
-          <LineItemsTable />
+        <div className={form ? "invoice-canvas-inner" : "invoice-canvas-inner space-y-4"}>
+          {form !== "transport" && title}
+          {stackedParties ? (
+            <div className="invoice-form-parties" data-break-block>
+              <div>
+                <HeaderSection breakable={false} />
+                <ShipToSection breakable={false} showField={form === "consignment"} />
+                <ClientSection breakable={false} includeShipping={false} />
+              </div>
+              <MetaSection breakable={false} />
+            </div>
+          ) : (
+            <>
+              <HeaderSection />
+              {form === "transport" && title}
+              {boxedParties ? (
+                <div className="invoice-form-parties" data-break-block>
+                  <ClientSection breakable={false} includeShipping={form !== "transport"} />
+                  {form === "transport" && <ShipToSection breakable={false} showField />}
+                  <MetaSection breakable={false} />
+                </div>
+              ) : form ? (
+                <>
+                  <MetaSection />
+                  {form === "letterhead" ? (
+                    <div className="invoice-form-parties" data-break-block>
+                      <ClientSection breakable={false} includeShipping={false} />
+                      <ShipToSection breakable={false} showField />
+                    </div>
+                  ) : <ClientSection />}
+                </>
+              ) : (
+                <>
+                  <ClientSection />
+                  <MetaSection />
+                </>
+              )}
+            </>
+          )}
+          <LineItemsTable numbered={!!form} />
           <TotalsSection />
-          <FooterSection />
+          {showGstSummary && <GstSummary />}
+          <FooterSection signatureLine={!!form} />
         </div>
       </section>
     </div>
