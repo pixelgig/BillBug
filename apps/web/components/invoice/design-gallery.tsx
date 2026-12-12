@@ -8,6 +8,11 @@ import { InvoiceStateProvider, useInvoiceDispatch, useInvoiceState } from "@/com
 import { InvoicePage } from "@/components/invoice/invoice-page"
 import { RenderModeProvider } from "@/components/invoice/render-mode"
 
+const galleryTemplates = [
+  ...TEMPLATES.filter(template => template.invoiceForm),
+  ...TEMPLATES.filter(template => !template.invoiceForm),
+]
+
 function DesignPreview({ template }: { template: Template }) {
   const frame = useRef<HTMLDivElement>(null)
   const [canvas, setCanvas] = useState<HTMLElement | null>(null)
@@ -60,7 +65,7 @@ export function DesignGallery({ onClose }: { onClose: () => void }) {
   const selected = useInvoiceState().templateId
   const dispatch = useInvoiceDispatch()
   const [query, setQuery] = useState("")
-  const matches = TEMPLATES.filter(({ name, description }) =>
+  const matches = galleryTemplates.filter(({ name, description }) =>
     `${name} ${description}`.toLowerCase().includes(query.trim().toLowerCase())
   )
 
