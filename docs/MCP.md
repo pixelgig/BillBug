@@ -6,9 +6,21 @@ Use this remote MCP URL in an AI client that supports Streamable HTTP.
 https://billbug.pages.dev/mcp/
 ```
 
-Add it once in your client's MCP settings. The client discovers BillBug's tools from the URL. There is no BillBug login or local installation for the hosted server.
+The hosted server requires no BillBug account or local installation. Eligibility to add a server depends on the AI client and the active workspace.
 
-- **ChatGPT**. Where custom MCP apps are available for your workspace, enable developer mode and add the URL as a custom app with no authentication. Select BillBug in the chat where you want to use it.
+## Native setup in ChatGPT
+
+ChatGPT's full custom MCP support, including invoice creation, updates, and export, is available on the web in Business and Enterprise/Edu workspaces. A personal Plus workspace cannot add BillBug directly as a custom MCP server. The same account can use an eligible workspace if it has access to one. [OpenAI Help Center](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt-beta)
+
+1. Open ChatGPT on the web and switch to the eligible workspace.
+2. In Business, a workspace owner or admin creates the custom MCP connection. In Enterprise/Edu, an owner, admin, or authorized member can create the connection according to workspace policy.
+3. Open **Plugins → + → Add custom MCP server**. Enter `https://billbug.pages.dev/mcp/` and choose **None** for authentication. Use the URL without tracking parameters.
+4. Review the connection warning, select **Create as a plugin**, and check that the tool list includes `create_invoice` and `export_invoice`. Your workspace may require an admin to publish the connection before other members can use it. [OpenAI's setup instructions](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt-beta)
+
+If the option to add a custom server is missing, check your active workspace, plan, and role. If the form is available but rejects the URL, verify the exact endpoint with an MCP client using `initialize` and `tools/list` over Streamable HTTP.
+
+## Other AI clients
+
 - **Gemini CLI**. Run `gemini mcp add --transport http billbug https://billbug.pages.dev/mcp/`. Gemini products that do not expose remote MCP configuration cannot connect directly.
 - **Other clients**. Use the URL and select Streamable HTTP, sometimes listed as HTTP. Some clients require you to approve tool calls.
 
